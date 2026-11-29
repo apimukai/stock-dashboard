@@ -190,7 +190,7 @@ def render_world(df: pd.DataFrame):
     fig.update_geos(**geo, showcountries=True, countrycolor="white", showland=True, landcolor="#dcdcdc",
                     showocean=True, oceancolor="#eef4fa", showframe=False, showcoastlines=False)
     fig.update_layout(height=520, margin=dict(l=0, r=0, t=0, b=0))
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
     st.caption(f"สีเขียวยิ่งเข้ม = บวกมาก · สีแดงยิ่งเข้ม = ลบมาก (สีเต็มที่ ±{lim:.1f}%) · ประเทศสีเทา = ไม่อยู่ในชุดนี้ · "
                "ยุโรปใช้ Euro Stoxx 50 จึงระบายสีทุกประเทศยูโรโซนเท่ากัน · ชี้เมาส์เพื่อดูรายละเอียด")
 
@@ -203,7 +203,7 @@ def render_world(df: pd.DataFrame):
                              text=s[col].map("{:+.1f}%".format), textposition="outside"))
         f.update_layout(title=f"Return {p} ({'USD' if basis.startswith('USD') else 'local currency'})",
                         height=420, margin=dict(l=10, r=40, t=40, b=10))
-        st.plotly_chart(f, use_container_width=True)
+        st.plotly_chart(f, width="stretch")
     with g2:
         st.markdown("**💸 เงินไหลเข้า-ออกที่ไหน (ประมาณจากหุ้น + ค่าเงิน)**")
         f = go.Figure()
@@ -223,7 +223,7 @@ def render_world(df: pd.DataFrame):
         f.update_layout(height=420, margin=dict(l=10, r=10, t=10, b=10),
                         xaxis_title="ค่าเงินเทียบ USD (%) → แข็งค่า", yaxis_title="ดัชนีหุ้น สกุลท้องถิ่น (%)",
                         legend=dict(orientation="h", y=1.08))
-        st.plotly_chart(f, use_container_width=True)
+        st.plotly_chart(f, width="stretch")
         st.caption("มุมขวาบน = หุ้นขึ้นและค่าเงินแข็ง มักเป็นสัญญาณเงินต่างชาติไหลเข้า · มุมซ้ายล่าง = ไหลออก · "
                    "เป็นการประมาณเท่านั้น ข้อมูล fund flow จริงต้องใช้แหล่งข้อมูลเสียเงิน (เช่น EPFR)")
 
@@ -231,7 +231,7 @@ def render_world(df: pd.DataFrame):
     d["flag_img"] = d["flag"].map(lambda c: flag_url(c, 40))
     tbl = d[["flag_img", "country", "index_name", "ราคา"] + [f"{q} usd" for q in PERIODS]
             + [f"{p} local", f"{p} fx", "วันที่"]].sort_values(f"{p} usd", ascending=False)
-    st.dataframe(tbl, hide_index=True, use_container_width=True,
+    st.dataframe(tbl, hide_index=True, width="stretch",
                  column_config={"flag_img": st.column_config.ImageColumn("", width="small"),
                                 "country": "Country", "index_name": "Index",
                                 "ราคา": st.column_config.NumberColumn("Last", format="%,.2f"),

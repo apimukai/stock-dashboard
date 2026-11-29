@@ -6,7 +6,6 @@
 - ปุ่มลอย "↑ เมนู" มุมล่างขวา กดแล้วกลับไปที่แถบแท็บ
 """
 import streamlit as st
-import streamlit.components.v1 as components
 
 MOBILE_MAX = 640  # px
 
@@ -21,15 +20,15 @@ CSS = f"""
 
   /* ราคา Watchlist: 2 คอลัมน์ ตัวเล็กลง */
   /* ยกเลิกกล่องคอลัมน์ ให้ราคาแต่ละตัวเรียงเป็นตาราง 2 ช่องต่อแถวเท่ากันหมด */
-  .st-key-quoteboard [data-testid="stHorizontalBlock"] {{
+  [class*="st-key-quoteboard"] [data-testid="stHorizontalBlock"] {{
     display: grid !important; grid-template-columns: 1fr 1fr !important; gap: .15rem .6rem !important; }}
-  .st-key-quoteboard [data-testid="stColumn"],
-  .st-key-quoteboard [data-testid="stColumn"] > div,
-  .st-key-quoteboard [data-testid="stColumn"] [data-testid="stVerticalBlock"] {{ display: contents !important; }}
-  .st-key-quoteboard [data-testid="stElementContainer"] {{ width: auto !important; margin: 0 !important; }}
-  .st-key-quoteboard [data-testid="stMetricValue"] {{ font-size: 1.15rem !important; }}
-  .st-key-quoteboard [data-testid="stMetricLabel"] p {{ font-size: .72rem !important; }}
-  .st-key-quoteboard [data-testid="stMetricDelta"] {{ font-size: .72rem !important; }}
+  [class*="st-key-quoteboard"] [data-testid="stColumn"],
+  [class*="st-key-quoteboard"] [data-testid="stColumn"] > div,
+  [class*="st-key-quoteboard"] [data-testid="stColumn"] [data-testid="stVerticalBlock"] {{ display: contents !important; }}
+  [class*="st-key-quoteboard"] [data-testid="stElementContainer"] {{ width: auto !important; margin: 0 !important; }}
+  [class*="st-key-quoteboard"] [data-testid="stMetricValue"] {{ font-size: 1.15rem !important; }}
+  [class*="st-key-quoteboard"] [data-testid="stMetricLabel"] p {{ font-size: .72rem !important; }}
+  [class*="st-key-quoteboard"] [data-testid="stMetricDelta"] {{ font-size: .72rem !important; }}
 
   /* แถบแท็บ: ปุ่มหลายแถว เห็นครบ ไม่ต้องปัด */
   [role="tablist"] {{ flex-wrap: wrap !important; gap: 5px !important; overflow: visible !important;
@@ -78,4 +77,4 @@ TOP_BTN = """
 
 def apply_mobile_ui():
     st.markdown(CSS, unsafe_allow_html=True)
-    components.html(TOP_BTN, height=0)
+    st.iframe(TOP_BTN, height=1)

@@ -304,13 +304,31 @@ if not watchlist:
 
 
 # ---------------- Quote tiles (auto refresh) ----------------
+# หมวดของแถวราคา (ชื่อ, เปิดไว้ตั้งต้น) · กลุ่มอุตสาหกรรมสหรัฐฯ พับไว้ เพื่อให้หน้าแรกไม่ยาวเกินไป
+QUOTE_GROUPS = [("📊 ดัชนี", True), ("📈 หุ้นและ ETF", True), ("🏭 กลุ่มอุตสาหกรรมสหรัฐฯ", False),
+                ("🪙 ทองคำ · คริปโต · ค่าเงิน", True)]
+SECTOR_SYMS = {"XLK", "XLC", "XLY", "XLP", "XLF", "XLV", "XLI", "XLE", "XLB", "XLRE", "XLU"}
+
+
+def quote_group(sym: str) -> str:
+    if sym.startswith("^"):
+        return "📊 ดัชนี"
+    if sym in SECTOR_SYMS:
+        return "🏭 กลุ่มอุตสาหกรรมสหรัฐฯ"
+    if sym.endswith(("=F", "=X", "-USD")):
+        return "🪙 ทองคำ · คริปโต · ค่าเงิน"
+    return "📈 หุ้นและ ETF"
+
+
 @st.fragment(run_every=refresh if refresh else None)
 def quote_board():
-    st.caption(f"อัปเดตล่าสุด: {now_th():%Y-%m-%d %H:%M:%S}"
+    c1, c2 = st.columns([3, 1.3])
+    c1.caption(f"อัปเดตล่าสุด: {now_th():%Y-%m-%d %H:%M:%S}"
                + (f" · รีเฟรชทุก {refresh} วินาที" if refresh else ""))
-    cols = st.container(key="quoteboard").columns(min(5, len(watchlist)))  # key ใช้จัดตาราง 2 ช่องบนมือถือ
+    view = c2.segmented_control("มุมมอง Watchlist", ["🔲 การ์ด", "📋 ตาราง"], default="🔲 การ์ด", key="qb_view",
+                                label_visibility="collapsed") or "🔲 การ์ด"
     rows = []
-    for i, sym in enumerate(watchlist):
+    for sym in watchlist:
         try:
             q = get_quote(sym)
         except Exception as e:
@@ -321,16 +339,34 @@ def quote_board():
             chg = q["last"] - q["prev"]
             pct = chg / q["prev"] * 100
         label = names.get(sym, sym)
-        cols[i % len(cols)].metric(
-            label=f"{label} ({sym})" if label != sym else sym,
-            value=fmt(q["last"]),
-            delta=None if chg is None else f"{chg:+,.2f} ({pct:+.2f}%)",
-        )
-        rows.append({"Symbol": sym, "ชื่อ": label, "ราคาล่าสุด": q["last"], "ปิดก่อนหน้า": q["prev"],
-                     "เปลี่ยนแปลง": chg, "%": pct, "สกุลเงิน": q["currency"]})
+        rows.append({"Symbol": sym, "ชื่อ": label, "กลุ่ม": quote_group(sym), "ราคาล่าสุด": q["last"],
+                     "ปิดก่อนหน้า": q["prev"], "เปลี่ยนแปลง": chg, "%": pct, "สกุลเงิน": q["currency"]})
+    cfg = {"%": st.column_config.NumberColumn(format="%+.2f%%"),
+           "ราคาล่าสุด": st.column_config.NumberColumn(format="%,.2f"),
+           "ปิดก่อนหน้า": st.column_config.NumberColumn(format="%,.2f"),
+           "เปลี่ยนแปลง": st.column_config.NumberColumn(format="%+,.2f")}
+    if view == "📋 ตาราง":  # ตารางกะทัดรัด เรียงตามหมวด ดูครบในหน้าเดียว
+        df = pd.DataFrame(rows)
+        df["_o"] = df["กลุ่ม"].map({g: i for i, (g, _) in enumerate(QUOTE_GROUPS)})
+        df = df.sort_values(["_o"]).drop(columns="_o")
+        st.dataframe(df[["กลุ่ม", "Symbol", "ชื่อ", "ราคาล่าสุด", "เปลี่ยนแปลง", "%"]], hide_index=True, width="stretch",
+                     height=38 + 35 * len(df), column_config=cfg)
+        return
+    for gi, (grp, opened) in enumerate(QUOTE_GROUPS):
+        items = [r for r in rows if r["กลุ่ม"] == grp]
+        if not items:
+            continue
+        with st.expander(f"{grp} · {len(items)} ตัว", expanded=opened):
+            cols = st.container(key=f"quoteboard_{gi}").columns(min(5, len(items)))  # key ใช้จัดตาราง 2 ช่องบนมือถือ
+            for i, r in enumerate(items):
+                cols[i % len(cols)].metric(
+                    label=f"{r['ชื่อ']} ({r['Symbol']})" if r["ชื่อ"] != r["Symbol"] else r["Symbol"],
+                    value=fmt(r["ราคาล่าสุด"]),
+                    delta=None if r["เปลี่ยนแปลง"] is None else f"{r['เปลี่ยนแปลง']:+,.2f} ({r['%']:+.2f}%)",
+                )
     with st.expander("ตารางสรุป Watchlist"):
         df = pd.DataFrame(rows).sort_values("%", ascending=False, na_position="last")
-        st.dataframe(df, hide_index=True, use_container_width=True,
+        st.dataframe(df, hide_index=True, width="stretch",
                      column_config={"%": st.column_config.NumberColumn(format="%+.2f%%"),
                                     "ราคาล่าสุด": st.column_config.NumberColumn(format="%,.2f"),
                                     "ปิดก่อนหน้า": st.column_config.NumberColumn(format="%,.2f"),
@@ -514,7 +550,7 @@ def overview_tab():
                       + "<extra></extra>",
         textfont=dict(color="white"), tiling=dict(pad=1)))
     fig.update_layout(height=620 if has_sector else 520, margin=dict(l=0, r=0, t=10, b=0))
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
     g1, g2 = st.columns(2)
     for col, title, part in [(g1, "🚀 Top 10 ขึ้นแรง", df.nlargest(10, rcol)),
@@ -523,7 +559,7 @@ def overview_tab():
                              marker_color=["#2ca02c" if v >= 0 else "#d62728" for v in part[rcol]],
                              text=part[rcol].map("{:+.2f}%".format), textposition="auto"))
         f.update_layout(title=title, height=380, margin=dict(l=10, r=10, t=40, b=10), yaxis=dict(autorange="reversed"))
-        col.plotly_chart(f, use_container_width=True)
+        col.plotly_chart(f, width="stretch")
 
     st.subheader("ตารางหุ้นทั้งหมด")
     cols = ["symbol"] + (["name", "sector"] if market == "US" else ["star"]) + [
@@ -533,7 +569,7 @@ def overview_tab():
         tbl["star"] = tbl["star"].map({True: "✓", False: ""})
     pct = st.column_config.NumberColumn(format="%+.2f%%")
     st.caption("👆 คลิกแถวหุ้นเพื่อไปดูกราฟราคา")
-    clickable_table(st, tbl, "ov_tbl", use_container_width=True, height=500,
+    clickable_table(st, tbl, "ov_tbl", width="stretch", height=500,
                     column_config={"star": st.column_config.TextColumn("SET50", width="small"),
                                 "name": "ชื่อบริษัท",
                                 "ราคา": st.column_config.NumberColumn(format="%,.2f"),
@@ -682,8 +718,8 @@ with tab2:
             fig2.add_hline(y=100, line_dash="dot", line_color="gray")
             fig2.update_layout(height=520, hovermode="x unified", margin=dict(l=10, r=10, t=30, b=10),
                                yaxis_title="ดัชนี (เริ่ม = 100)", legend=dict(orientation="h", y=1.05))
-            st.plotly_chart(fig2, use_container_width=True)
+            st.plotly_chart(fig2, width="stretch")
             perf = (norm.iloc[-1] - 100).sort_values(ascending=False).rename("ผลตอบแทน %").to_frame()
-            st.dataframe(perf.style.format("{:+.2f}%"), use_container_width=True)
+            st.dataframe(perf.style.format("{:+.2f}%"), width="stretch")
 
 st.caption("ข้อมูลจาก Yahoo Finance ผ่าน yfinance · อาจดีเลย์ตามตลาด · เพื่อการศึกษา ไม่ใช่คำแนะนำการลงทุน")

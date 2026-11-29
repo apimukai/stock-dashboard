@@ -660,7 +660,7 @@ def _render_log_results(market: str, syms: tuple):
     for H in HORIZONS:
         cfg[f"{H} วัน: ชนะตลาด"] = st.column_config.NumberColumn(format="%+.2f%%")
         cfg[f"{H} วัน: % ชนะ"] = st.column_config.NumberColumn(format="%.0f%%")
-    st.dataframe(res, hide_index=True, use_container_width=True, column_config=cfg)
+    st.dataframe(res, hide_index=True, width="stretch", column_config=cfg)
     st.caption("ช่วงที่บันทึกยังสั้น ตัวเลขจะแกว่งมากและเชื่อไม่ได้ · ช่วงถือซ้อนทับกันระหว่างวัน · ยังไม่หักค่าซื้อขาย · ไม่ใช่คำแนะนำการลงทุน")
 
 
@@ -782,14 +782,14 @@ def _render_newbuy_results(market: str):
                      "ดีสุด %": g["ผลตอบแทน %"].max() if len(g) else np.nan})
     pc = {k: st.column_config.NumberColumn(format="%+.2f%%") for k in ["เฉลี่ย/ไม้ %", "ชนะดัชนี/ไม้ %", "แย่สุด %", "ดีสุด %"]}
     pc["ชนะ % (ขายแล้ว)"] = st.column_config.NumberColumn(format="%.0f%%")
-    st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True, column_config=pc)
+    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch", column_config=pc)
     st.caption("ช่วงแรกจำนวนไม้ยังน้อย ตัวเลขแกว่งมาก ควรตัดสินเมื่อมีไม้ที่ขายแล้วอย่างน้อย 30–50 ไม้ · ไม่ใช่คำแนะนำการลงทุน")
     show = ["วันที่สัญญาณ", "หุ้น", "✅", "หนุน", "สถานะ", "ซื้อวันที่", "ราคาซื้อ", "ขาย/ล่าสุด", "ถึงวันที่", "ถือ (วันทำการ)",
             "ผลตอบแทน %", "ชนะดัชนี %", "เส้น stop", "เส้น trailing"]
     cfg = {k: st.column_config.NumberColumn(format="%+.2f%%") for k in ["ผลตอบแทน %", "ชนะดัชนี %"]}
     cfg.update({k: st.column_config.NumberColumn(format="%,.2f") for k in ["ราคาซื้อ", "ขาย/ล่าสุด", "เส้น stop", "เส้น trailing"]})
     with st.expander(f"รายการทุกไม้ ({len(r)} ไม้)"):
-        st.dataframe(r[[c for c in show if c in r]], hide_index=True, use_container_width=True, column_config=cfg)
+        st.dataframe(r[[c for c in show if c in r]], hide_index=True, width="stretch", column_config=cfg)
 
 
 GROUP_ICON = {"pass": "✅ ผ่านเกณฑ์", "mom": "🚀 โมเมนตัม", "strong": "💪 แข็งแกร่ง", "watch": "🌱 น่าติดตาม", "purple": "◆ กรอบม่วง",
@@ -811,7 +811,7 @@ def _log_history(log: pd.DataFrame, sym: str):
             "ผลอ่าน": v["verdict"].map(VERDICT_ICON),
             "คะแนน": v["score"], "Spectrum": v["spec"],
             "โมเมนตัม 12 ด.": v["mom"] * 100, "ราคา": v["price"],
-        }), hide_index=True, use_container_width=True, height=min(35 * len(v) + 40, 300), column_config={
+        }), hide_index=True, width="stretch", height=min(35 * len(v) + 40, 300), column_config={
             "คะแนน": st.column_config.NumberColumn(format="%+d"),
             "โมเมนตัม 12 ด.": st.column_config.NumberColumn(format="%+.0f%%"),
             "ราคา": st.column_config.NumberColumn(format="%.2f")})
@@ -1152,14 +1152,13 @@ def _streak_panel(h: pd.DataFrame, sym: str, cap: int):
                              showscale=False, xgap=1, ygap=2, zmin=0, zmax=1,
                              hovertemplate="%{y}<br>%{x|%d %b %Y}<extra></extra>"))
     f.update_layout(height=190, margin=dict(l=10, r=10, t=5, b=5), yaxis=dict(autorange="reversed"))
-    st.plotly_chart(f, use_container_width=True)
+    st.plotly_chart(f, width="stretch")
 
 
 def _scroll_to(anchor_id: str):
     """เลื่อนหน้าไปที่ anchor (ใช้หลังคลิกหุ้นในตาราง/Spectrum ที่อยู่ด้านล่าง)"""
-    import streamlit.components.v1 as components
-    components.html(f"<script>setTimeout(()=>{{const e=window.parent.document.getElementById('{anchor_id}');"
-                    f"if(e)e.scrollIntoView({{behavior:'smooth',block:'start'}})}},300)</script>", height=0)
+    st.iframe(f"<script>setTimeout(()=>{{const e=window.parent.document.getElementById('{anchor_id}');"
+                    f"if(e)e.scrollIntoView({{behavior:'smooth',block:'start'}})}},300)</script>", height=1)
 
 
 def _picker_table(df: pd.DataFrame, key: str, p: str, **kw):
@@ -1292,7 +1291,8 @@ def render_signals_tab(universe: pd.DataFrame, clickable_table=None, market: str
     if market == "SEC":
         st.info("🏭 **US Sector** · ETF รายกลุ่มอุตสาหกรรมของสหรัฐฯ (SPDR Select Sector) ครบ 11 กลุ่ม · ใช้ดูว่ากลุ่มไหนแข็ง/อ่อน "
                 "และเงินกำลังย้ายเข้ากลุ่มไหน · อันดับโมเมนตัม = อันดับเมื่อเทียบหุ้น S&P 500 ทั้งหมด · "
-                "กฎสัญญาณและผล backtest ทำมาจากหุ้นรายตัว ใช้กับ ETF ได้แต่ยังไม่ได้ทดสอบแยก")
+                "กฎสัญญาณและผล backtest ทำมาจากหุ้นรายตัว ใช้กับ ETF ได้แต่ยังไม่ได้ทดสอบแยก · "
+                "กราฟการหมุนเวียนของกลุ่ม (นำตลาด/เริ่มแผ่ว/แพ้ตลาด/เริ่มฟื้น) อยู่ที่แท็บ 🔥 US Sector Heatmap")
     if market == "MY":
         short = [y for y in syms if y not in set(t["yahoo"])]
         st.info("⭐ **รายชื่อของฉัน** (แก้ได้ในไฟล์ files/my_list.csv) · อันดับโมเมนตัม = อันดับเมื่อเทียบหุ้น S&P 500 ทั้งหมด · "
@@ -1430,7 +1430,7 @@ def render_signals_tab(universe: pd.DataFrame, clickable_table=None, market: str
         })
         if market in ("US", "MY", "SEC"):
             tbl.insert(2, "บริษัท", v["industry"])
-        _picker_table(tbl, f"{p}_tbl", p, use_container_width=True, height=560, column_config={
+        _picker_table(tbl, f"{p}_tbl", p, width="stretch", height=560, column_config={
             "ราคา": st.column_config.NumberColumn(format="%.2f"),
             "% วันนี้": st.column_config.NumberColumn(format="%+.2f%%"),
             "โมเมนตัม 12 ด.": st.column_config.NumberColumn(format="%+.0f%%"),
@@ -1446,7 +1446,7 @@ def render_signals_tab(universe: pd.DataFrame, clickable_table=None, market: str
                    "ในแถวเรียงจากคะแนนต่ำ (ซ้าย แดง) ไปสูง (ขวา เขียว) · ความกว้าง ∝ √market cap · สีเข้มสุดที่ ±70 · "
                    "กรอบม่วงหนา ◆ = กรอบม่วง · กรอบดำ = Spectrum ≥ +75 (ต้นฉบับใช้กรอบขาว) · ★ = หุ้นน่าจับตา")
         nonce = ss.get(f"{p}_spec_nonce", 0)
-        ev = st.plotly_chart(_spectrum_fig(t), use_container_width=True, on_select="rerun",
+        ev = st.plotly_chart(_spectrum_fig(t), width="stretch", on_select="rerun",
                              selection_mode="points", key=f"{p}_spec_{nonce}")
         pts = ev.selection.points if ev is not None and ev.selection else []
         if pts and pts[0].get("customdata"):
@@ -1468,7 +1468,7 @@ def render_signals_tab(universe: pd.DataFrame, clickable_table=None, market: str
             if BT_INFO:
                 st.markdown(BT_INFO)
             if not BT_TABLE.empty:
-                st.dataframe(BT_TABLE, hide_index=True, use_container_width=True, column_config=BT_CFG)
+                st.dataframe(BT_TABLE, hide_index=True, width="stretch", column_config=BT_CFG)
                 st.caption("ช่วงปี = ชนะตลาด 3 เดือนเฉลี่ยในช่วงนั้น · ⚠️ ข้อมูลเพื่อการศึกษา ไม่ใช่คำแนะนำซื้อขาย")
         with st.expander("📘 กติกาทั้ง 4 ชั้น และจุดที่ตีความเพิ่ม"):
             st.markdown(RULES_MD)

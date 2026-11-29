@@ -335,7 +335,7 @@ def render_financials(sym: str):
                             legend=dict(orientation="h", y=1.12), hovermode="x unified")
             f.update_yaxes(title_text=f"พันล้าน {cur}", secondary_y=False)
             f.update_yaxes(title_text=f"EPS ({cur})", secondary_y=True, showgrid=False)
-            st.plotly_chart(f, use_container_width=True)
+            st.plotly_chart(f, width="stretch")
             if ni is not None:
                 margin = (ni / rev * 100).round(1)
                 st.caption("อัตรากำไรสุทธิ: " + " · ".join(f"{y} {m:.1f}%" for y, m in zip(years, margin)
@@ -354,7 +354,7 @@ def render_financials(sym: str):
                                  y=yearly.values, marker_color="#59a14f",
                                  text=[f"{v:,.2f}" for v in yearly.values], textposition="outside"))
             f.update_layout(height=360, margin=dict(l=10, r=10, t=10, b=10), yaxis_title=f"{cur}/หุ้น")
-            st.plotly_chart(f, use_container_width=True)
+            st.plotly_chart(f, width="stretch")
             st.caption("งวดล่าสุด: " + " · ".join(f"{ix:%d %b %Y} = {v:,.2f}" for ix, v in d.tail(4)[::-1].items()))
 
 
@@ -445,7 +445,7 @@ def render_analyst(sym: str):
                                    hovertemplate="ราคาปัจจุบัน: %{x:,.2f}<extra></extra>", showlegend=False))
         f.update_layout(height=190, margin=dict(l=20, r=20, t=10, b=10), yaxis=dict(visible=False, range=[-1, 1]),
                         xaxis=dict(title=cur))
-        st.plotly_chart(f, use_container_width=True)
+        st.plotly_chart(f, width="stretch")
 
     # ----- คำแนะนำซื้อ/ถือ/ขาย -----
     rc = _df(est.get("recommendations"))
@@ -461,7 +461,7 @@ def render_analyst(sym: str):
         f.update_layout(barmode="stack", height=240, margin=dict(l=10, r=10, t=10, b=10),
                         legend=dict(orientation="h", y=1.15), yaxis=dict(autorange="reversed"), xaxis_title="จำนวนนักวิเคราะห์")
         st.markdown("##### 🗳️ คำแนะนำของนักวิเคราะห์ (ย้อนหลัง 4 เดือน)")
-        st.plotly_chart(f, use_container_width=True)
+        st.plotly_chart(f, width="stretch")
 
     # ----- ประมาณการรายได้และ EPS -----
     rev, eps = _df(est.get("revenue_estimate")), _df(est.get("earnings_estimate"))
@@ -497,7 +497,7 @@ def render_analyst(sym: str):
                                                  "สูงสุด %{customdata[1]:,.2f}<br>นักวิเคราะห์ %{customdata[2]} ราย<extra></extra>"))
         f.update_layout(title=title, height=380, margin=dict(l=10, r=10, t=40, b=10), yaxis_title=unit,
                         legend=dict(orientation="h", y=-0.15), showlegend=True)
-        target.plotly_chart(f, use_container_width=True)
+        target.plotly_chart(f, width="stretch")
 
     eps_row = "Diluted EPS" if inc is not None and "Diluted EPS" in inc.index else \
         "Basic EPS" if inc is not None and "Basic EPS" in inc.index else None
@@ -522,7 +522,7 @@ def render_analyst(sym: str):
         if ok:
             rows.append(r)
     if rows:
-        st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True,
+        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch",
                      column_config={"รายได้ คาด": st.column_config.NumberColumn(f"รายได้คาด (พันล้าน {cur})", format="%,.2f"),
                                     "EPS คาด": st.column_config.NumberColumn(f"EPS คาด ({cur})", format="%,.2f"),
                                     "รายได้ โต %": st.column_config.NumberColumn(format="%+.1f%%"),
@@ -542,7 +542,7 @@ def render_analyst(sym: str):
                                   "7 วันก่อน": tr["7daysAgo"], "ตอนนี้": tr["current"]})
                 t["เปลี่ยน vs 90 วัน"] = (tr["current"] / tr["90daysAgo"].replace(0, pd.NA) - 1) * 100
                 fmt2 = st.column_config.NumberColumn(format="%,.2f")
-                st.dataframe(t, hide_index=True, use_container_width=True,
+                st.dataframe(t, hide_index=True, width="stretch",
                              column_config={"90 วันก่อน": fmt2, "30 วันก่อน": fmt2, "7 วันก่อน": fmt2, "ตอนนี้": fmt2,
                                             "เปลี่ยน vs 90 วัน": st.column_config.NumberColumn(format="%+.1f%%")})
                 st.caption("ปรับขึ้นต่อเนื่อง = นักวิเคราะห์มองกำไรดีขึ้น · ปรับลง = มองแย่ลง")
@@ -563,5 +563,5 @@ def render_analyst(sym: str):
                                textposition="outside"))
             f.update_layout(barmode="group", height=300, margin=dict(l=10, r=10, t=10, b=10),
                             legend=dict(orientation="h", y=1.15), yaxis_title=cur)
-            st.plotly_chart(f, use_container_width=True)
+            st.plotly_chart(f, width="stretch")
             st.caption("เขียว = ดีกว่าคาด (beat) · แดง = แย่กว่าคาด (miss) · % = ส่วนต่างจากประมาณการ")

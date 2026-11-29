@@ -735,7 +735,7 @@ def render_report(rep: dict, live: bool = True):
             if sl.get(key):
                 any_ = True
                 st.markdown(f"**{ttl}** · {len(sl[key])} ไม้")
-                st.dataframe(_pct_style(pd.DataFrame(sl[key])), hide_index=True, use_container_width=True, column_config=pcfg)
+                st.dataframe(_pct_style(pd.DataFrame(sl[key])), hide_index=True, width="stretch", column_config=pcfg)
         if not any_:
             st.success(f"✅ ไม่มีไม้ที่ถึงหรือใกล้จุดขาย · ถืออยู่ {sl.get('open', 0)} ไม้ (พอร์ตจำลอง)")
         else:
@@ -767,7 +767,7 @@ def render_report(rep: dict, live: bool = True):
             elif not nb["rows"]:
                 st.caption("ไม่มีสัญญาณซื้อใหม่")
             else:
-                st.dataframe(pd.DataFrame(nb["rows"]), hide_index=True, use_container_width=True, column_config=ncfg,
+                st.dataframe(pd.DataFrame(nb["rows"]), hide_index=True, width="stretch", column_config=ncfg,
                              height=38 + 35 * len(nb["rows"]))
 
     # ---------- 3. อะไรเปลี่ยน ----------
@@ -830,7 +830,7 @@ def render_report(rep: dict, live: bool = True):
     else:
         a1.warning(f"คำนวณสูตรหุ้น-พันธบัตรไม่ได้ ({a.get('error', '-')})")
     if rep["holds"]:
-        a2.dataframe(pd.DataFrame(rep["holds"]), hide_index=True, use_container_width=True,
+        a2.dataframe(pd.DataFrame(rep["holds"]), hide_index=True, width="stretch",
                      column_config={"ถือ %": st.column_config.ProgressColumn(format="%.0f%%", min_value=0, max_value=100)})
     a2.caption("ถือ % = สัดส่วนของเงินส่วนที่ลงในดัชนีนั้น ตามกฎ B (backtest 2008–2026 ในแท็บอารมณ์ตลาด) · "
                "ดัชนีนอกสหรัฐฯ ใช้เส้น 200 วันอย่างเดียว")
@@ -840,7 +840,7 @@ def render_report(rep: dict, live: bool = True):
     tr = pd.DataFrame(rep["indices"])
     if len(tr):
         pct = {c_: st.column_config.NumberColumn(format="%+.1f%%") for c_ in tr.columns if c_.endswith("%")}
-        st.dataframe(_pct_style(tr), hide_index=True, use_container_width=True, height=min(38 + 35 * len(tr), 760),
+        st.dataframe(_pct_style(tr), hide_index=True, width="stretch", height=min(38 + 35 * len(tr), 760),
                      column_config={"ล่าสุด": st.column_config.NumberColumn(format="%,.2f"), **pct})
     st.caption("🟢 ขาขึ้น = เหนือเส้น 50 และ 200 วัน · 🟡 พักตัว = ใต้เส้น 50 แต่ยังเหนือ 200 · "
                "🟠 เด้งในขาลง = เหนือเส้น 50 แต่ใต้ 200 · 🔴 ขาลง = ใต้ทั้งสองเส้น")
@@ -867,7 +867,7 @@ def render_report(rep: dict, live: bool = True):
             exp.caption("ยังไม่มีผลคำนวณล่าสุด (ดูแท็บสัญญาณเทคนิคแทน)")
             continue
         pk = pd.DataFrame(mk["picks"])
-        exp.dataframe(_pct_style(pk), hide_index=True, use_container_width=True, column_config=cfg, height=38 + 35 * len(pk))
+        exp.dataframe(_pct_style(pk), hide_index=True, width="stretch", column_config=cfg, height=38 + 35 * len(pk))
 
     txt = rep.get("text") or report_text(rep)
     with st.expander("📋 สรุปแบบข้อความ (กดไอคอนมุมขวาบนเพื่อคัดลอก ส่งต่อทาง LINE ได้)"):
