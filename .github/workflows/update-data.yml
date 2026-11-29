@@ -19,7 +19,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35  # รวมเวลารอดึงราคาใหม่เมื่อ Yahoo ส่งแท่งล่าสุดไม่ครบ
     steps:
       - uses: actions/checkout@v4
 

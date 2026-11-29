@@ -204,7 +204,7 @@ def render_index_fundamentals(row, level=None):
                 "นักวิเคราะห์": h["numberOfAnalystOpinions"], "P/E": h["trailingPE"], "Fwd P/E": h["forwardPE"],
                 "กำไรโต": h["earningsGrowth"] * 100,
             })
-            st.dataframe(t, hide_index=True, use_container_width=True, column_config={
+            st.dataframe(t, hide_index=True, width="stretch", column_config={
                 "น้ำหนัก": st.column_config.ProgressColumn(format="%.1f%%", min_value=0,
                                                          max_value=float(t["น้ำหนัก"].max())),
                 "ราคา": st.column_config.NumberColumn(format="%,.2f"),
@@ -226,6 +226,6 @@ def render_index_fundamentals(row, level=None):
             f = go.Figure(go.Bar(x=s.values, y=s.index, orientation="h", marker_color="#4c78a8",
                                  text=[f"{v:.1f}%" for v in s.values], textposition="outside"))
             f.update_layout(height=360, margin=dict(l=10, r=30, t=10, b=10), xaxis_title="%")
-            st.plotly_chart(f, use_container_width=True)
+            st.plotly_chart(f, width="stretch")
     st.caption("⚠️ ดัชนีเป้าหมายโดยนัยไม่ใช่ตัวเลขที่นักวิเคราะห์ประกาศสำหรับดัชนีโดยตรง แต่คำนวณจากราคาเป้าหมายของหุ้นใหญ่ "
                "ใช้เพื่อการศึกษา ไม่ใช่คำแนะนำการลงทุน")

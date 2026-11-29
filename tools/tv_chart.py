@@ -8,7 +8,6 @@ import json
 import numpy as np
 import pandas as pd
 import streamlit as st
-import streamlit.components.v1 as components
 
 LW_JS = "https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"
 MA_COLORS = ["#f28e2b", "#2a78d6", "#7b2cbf", "#e15759", "#59a14f", "#9c755f"]
@@ -386,7 +385,7 @@ window.addEventListener('resize', () => setTimeout(fit, 50));
 try {{ window.parent.addEventListener('resize', () => setTimeout(() => {{ layout(); fit(); }}, 80)); }} catch (e) {{}}
 new ResizeObserver(() => chart.applyOptions({{ width: el.clientWidth }})).observe(el);
 </script>"""
-    components.html(html, height=height + 8)
+    st.iframe(html, height=height + 8)
 
 
 # ---------------- TradingView Advanced Chart (ฝังของจริง) ----------------
@@ -465,4 +464,4 @@ window.addEventListener('resize', () => {{ fsBtn.textContent = isFull() ? '✕ �
 // จอมือถือ: กรอบเตี้ยลง (วิดเจ็ตขยายตามกรอบอยู่แล้ว)
 try {{ if (window.parent.innerWidth <= 640 && window.frameElement) window.frameElement.style.height = '480px'; }} catch (e) {{}}
 </script>"""
-    components.html(html, height=height + 10)
+    st.iframe(html, height=height + 10)

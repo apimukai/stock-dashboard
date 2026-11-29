@@ -187,7 +187,7 @@ def render_allocation_tab():
     f.update_yaxes(range=[0, 80], ticksuffix="%", title_text="หุ้น", row=2, col=1)
     f.update_yaxes(title_text="EYG z", row=3, col=1)
     f.update_layout(height=640, margin=dict(l=10, r=10, t=10, b=10), hovermode="x unified", legend=dict(orientation="h", y=1.04))
-    st.plotly_chart(f, use_container_width=True)
+    st.plotly_chart(f, width="stretch")
     st.caption("EYG z > +1 = หุ้นถูกเทียบพันธบัตร (ถือมาก) · z < −1 = หุ้นแพง (ถือน้อย) · เส้นสีเขียวต่ำ = หลุดแนวโน้ม/หุ้นแพง")
 
     # ----- Backtest -----
@@ -204,7 +204,7 @@ def render_allocation_tab():
                    ("คงที่ 60/40", pd.Series(0.6, index=m.index)), ("หุ้น 100%", pd.Series(1.0, index=m.index))]:
         rows.append({"วิธี": lab, **run(m, w, a, b)})
     pc = st.column_config.NumberColumn(format="%+.2f%%")
-    st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True, column_config={
+    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch", column_config={
         "CAGR %": pc, "Sharpe": st.column_config.NumberColumn(format="%.2f"),
         "Max DD %": st.column_config.NumberColumn(format="%.1f%%"), "Vol %": st.column_config.NumberColumn(format="%.1f%%"),
         "หุ้นเฉลี่ย %": st.column_config.NumberColumn(format="%.0f%%")})
@@ -224,7 +224,7 @@ def render_allocation_tab():
             row[nm] = ((1 + ww * x["eq_r"] + (1 - ww) * x["bd_r"]).prod() - 1) * 100
         br.append(row)
     st.markdown("**ผลตอบแทนสะสมในช่วงตลาดหมีแต่ละรอบ**")
-    st.dataframe(pd.DataFrame(br), hide_index=True, use_container_width=True,
+    st.dataframe(pd.DataFrame(br), hide_index=True, width="stretch",
                  column_config={k: pc for k in br[0] if k != "ตลาดหมี"})
 
     with st.expander("📘 กฎของสูตรและข้อควรระวัง"):

@@ -156,7 +156,7 @@ def render_warning(w: pd.DataFrame, at):
     ]:
         col.metric(("🔴 " if ok else "⚪ ") + lab, val, rule, delta_color="off")
     with st.expander("ผลทดสอบย้อนหลังและข้อควรระวัง"):
-        st.dataframe(WARN_TEST, hide_index=True, use_container_width=True, column_config={
+        st.dataframe(WARN_TEST, hide_index=True, width="stretch", column_config={
             "ผลตอบแทน 3 เดือนถัดไป": st.column_config.NumberColumn(format="%+.1f%%"),
             "โอกาสโดนลง ≥10% ใน 3 เดือน": st.column_config.NumberColumn(format="%.0f%%")})
         st.markdown(
@@ -202,7 +202,7 @@ def render_mood_tab():
                        bar=dict(color="#222", thickness=0.25),
                        steps=[dict(range=[lo, min(hi, 100)], color=c) for lo, hi, _, c in ZONES])))
         f.update_layout(height=300, margin=dict(l=30, r=30, t=70, b=10))
-        st.plotly_chart(f, use_container_width=True)
+        st.plotly_chart(f, width="stretch")
         m = st.columns(3)
         for col, (lab, n) in zip(m, [("1 สัปดาห์ก่อน", 5), ("1 เดือนก่อน", 21), ("3 เดือนก่อน", 63)]):
             v = ago(n)
@@ -219,7 +219,7 @@ def render_mood_tab():
                              hovertemplate="%{y}<br>คะแนน %{x:.0f}<br>%{customdata}<extra></extra>"))
         f.add_vline(x=50, line_dash="dot", line_color="gray")
         f.update_layout(height=340, margin=dict(l=10, r=30, t=10, b=10), xaxis=dict(range=[0, 105]))
-        st.plotly_chart(f, use_container_width=True)
+        st.plotly_chart(f, width="stretch")
         st.caption("แต่ละตัวคือ percentile เทียบ 1 ปีย้อนหลัง (50 = ปกติ) · ชี้เมาส์ที่แท่งเพื่อดูความหมาย")
 
     warn_dates = render_warning(warn, at)
@@ -248,7 +248,7 @@ def render_mood_tab():
     f.update_yaxes(title_text="SPY", type="log" if yrs >= 5 else "linear", row=2, col=1)
     f.update_layout(height=560, margin=dict(l=10, r=10, t=10, b=10), hovermode="x unified",
                     legend=dict(orientation="h", y=1.05))
-    st.plotly_chart(f, use_container_width=True)
+    st.plotly_chart(f, width="stretch")
 
     # ----- สถิติรายโซน -----
     st.markdown("#### 🧮 ในอดีต เมื่ออยู่แต่ละโซน ตลาดหลังจากนั้นเป็นอย่างไร")
@@ -260,7 +260,7 @@ def render_mood_tab():
     zs = zone_stats(sc, *se)
     pc = st.column_config.NumberColumn(format="%+.2f%%")
     pp = st.column_config.NumberColumn(format="%.0f%%")
-    st.dataframe(zs, hide_index=True, use_container_width=True, column_config={
+    st.dataframe(zs, hide_index=True, width="stretch", column_config={
         "% ของเวลา": pp, "เฉลี่ย 1 เดือน": pc, "เฉลี่ย 3 เดือน": pc, "เฉลี่ย 6 เดือน": pc,
         "ขึ้น 1 เดือน (% ครั้ง)": pp, "ขึ้น 3 เดือน (% ครั้ง)": pp, "ขึ้น 6 เดือน (% ครั้ง)": pp,
         "แย่สุด 3 เดือน": pc})
@@ -271,7 +271,7 @@ def render_mood_tab():
     f.add_hline(y=base, line_dash="dot", line_color="gray", annotation_text=f"เฉลี่ยทุกวัน {base:+.1f}%")
     f.update_layout(height=320, margin=dict(l=10, r=10, t=30, b=10), title="ผลตอบแทน S&P 500 เฉลี่ย 3 เดือนถัดไป แยกตามโซน",
                     yaxis=dict(ticksuffix="%"))
-    st.plotly_chart(f, use_container_width=True)
+    st.plotly_chart(f, width="stretch")
     st.caption("ผลตอบแทนข้างหน้าใช้ประเมินดัชนีเท่านั้น ไม่ได้ใช้คำนวณคะแนน · วันที่ติดกันในโซนเดียวกันซ้อนทับกัน "
                "จึงดูจำนวนวันประกอบ (ช่วงวิกฤตไม่กี่ครั้งอาจทำให้ค่าเฉลี่ยของโซนสุดขีดเอียง)")
 
@@ -432,7 +432,7 @@ def render_phase2(sc: pd.DataFrame):
     f.update_layout(height=320, margin=dict(l=10, r=10, t=30, b=10),
                     title=f"S&P 500 ระบายสีตามสัญญาณ {RULES[rule][0]} (3 ปีล่าสุด)",
                     legend=dict(orientation="h", y=1.14), hovermode="closest")
-    st.plotly_chart(f, use_container_width=True)
+    st.plotly_chart(f, width="stretch")
 
     # ----- Backtest หลายสินทรัพย์ -----
     st.markdown("#### 🧪 Backtest: ทำตามสัญญาณ เทียบซื้อแล้วถือ")
@@ -470,7 +470,7 @@ def render_phase2(sc: pd.DataFrame):
         return
     tbl = pd.DataFrame(rows)
     pc = st.column_config.NumberColumn(format="%+.2f%%")
-    st.dataframe(tbl, hide_index=True, use_container_width=True, column_config={
+    st.dataframe(tbl, hide_index=True, width="stretch", column_config={
         "CAGR %": pc, "ผลตอบแทนรวม %": st.column_config.NumberColumn(format="%+,.0f%%"),
         "Max DD %": st.column_config.NumberColumn(format="%.1f%%"), "Sharpe": st.column_config.NumberColumn(format="%.2f"),
         "% เวลาที่ลงทุน": st.column_config.NumberColumn(format="%.0f%%")})
@@ -493,11 +493,11 @@ def render_phase2(sc: pd.DataFrame):
     f.update_yaxes(range=[0, 105], ticksuffix="%", title_text="ถือหุ้น", row=2, col=1)
     f.update_layout(height=560, margin=dict(l=10, r=10, t=10, b=10), hovermode="x unified",
                     legend=dict(orientation="h", y=1.06))
-    st.plotly_chart(f, use_container_width=True)
+    st.plotly_chart(f, width="stretch")
 
     with st.expander("📋 ผลทดสอบเปรียบเทียบชุดกฎ (ประกาศกฎไว้ก่อนทดสอบ แบ่งสองช่วงเวลา)", expanded=False):
         pct = st.column_config.NumberColumn(format="%+.1f%%")
-        st.dataframe(VARIANT_TEST, hide_index=True, use_container_width=True, column_config={
+        st.dataframe(VARIANT_TEST, hide_index=True, width="stretch", column_config={
             "2008–18 CAGR %": pct, "2008–18 Max DD %": st.column_config.NumberColumn(format="%.1f%%"),
             "2019–ปัจจุบัน CAGR %": pct, "2019–ปัจจุบัน Max DD %": st.column_config.NumberColumn(format="%.1f%%")})
         st.markdown(

@@ -107,7 +107,7 @@ def render_sector_heatmap(stocks: pd.DataFrame):
         hovertemplate="%{y}<br>%{x}: %{customdata:+.2f}%<extra></extra>", xgap=2, ygap=2))
     f.update_layout(height=40 * len(m) + 60, margin=dict(l=10, r=10, t=10, b=10),
                     yaxis=dict(autorange="reversed"), xaxis=dict(side="top"))
-    st.plotly_chart(f, use_container_width=True)
+    st.plotly_chart(f, width="stretch")
     st.caption("สีเทียบกันภายในคอลัมน์เดียวกัน (เขียวเข้ม = ดีที่สุดในช่วงนั้น แดงเข้ม = แย่ที่สุด)")
 
     # ---------- 2) Treemap S&P 500 ----------
@@ -141,7 +141,7 @@ def render_sector_heatmap(stocks: pd.DataFrame):
                       "มูลค่าตลาด %{customdata[1]:,.0f} พันล้าน $<extra></extra>",
         textfont=dict(color="white"), tiling=dict(pad=2), pathbar=dict(visible=True)))
     f.update_layout(height=720, margin=dict(l=0, r=0, t=30, b=0), paper_bgcolor="#262931")
-    st.plotly_chart(f, use_container_width=True)
+    st.plotly_chart(f, width="stretch")
     st.caption(f"สีเต็มที่ ±{lim}% · กดที่กลุ่มเพื่อซูมเข้า กดแถบด้านบนเพื่อซูมออก · สีของกลุ่ม = ค่าเฉลี่ยถ่วงน้ำหนักมูลค่าตลาด")
 
     # ---------- 3) Breadth + 4) Rotation ----------
@@ -162,7 +162,7 @@ def render_sector_heatmap(stocks: pd.DataFrame):
         f.add_vline(x=50, line_dash="dot", line_color="gray")
         f.update_layout(barmode="group", height=560, margin=dict(l=10, r=10, t=10, b=10),
                         legend=dict(orientation="h", y=1.06), xaxis=dict(range=[0, 100], ticksuffix="%"))
-        st.plotly_chart(f, use_container_width=True)
+        st.plotly_chart(f, width="stretch")
         allm = stocks["เหนือ MA200"].dropna().astype(bool).mean() * 100
         st.caption(f"ทั้ง S&P 500: หุ้นเหนือ MA200 = {allm:.0f}% · มากกว่า 50% = ขาขึ้นกระจายตัวดี · "
                    "ถ้าดัชนีขึ้นแต่ breadth ต่ำ = ขึ้นเพราะหุ้นใหญ่ไม่กี่ตัว")
@@ -198,9 +198,42 @@ def render_sector_heatmap(stocks: pd.DataFrame):
         f.update_layout(height=560, margin=dict(l=10, r=10, t=10, b=10),
                         xaxis_title="ผลตอบแทนส่วนเกินเทียบ S&P 500 (3 เดือน, %)",
                         yaxis_title="โมเมนตัม (เปลี่ยนแปลงใน 1 เดือน)")
-        st.plotly_chart(f, use_container_width=True)
+        st.plotly_chart(f, width="stretch")
         st.caption("เส้นจาง = เส้นทาง 6 สัปดาห์ล่าสุด · กลุ่มมักหมุนตามเข็มนาฬิกา: "
                    "เริ่มฟื้น → นำตลาด → เริ่มแผ่ว → แพ้ตลาด")
+
+    # ---------- 4.1) สรุปโซนการหมุนเวียน + กลุ่มที่เปลี่ยนโซน ----------
+    st.markdown("#### 🧭 สรุปการหมุนเวียนรายกลุ่ม")
+    zone = {(True, True): "🟢 นำตลาด", (True, False): "🟠 เริ่มแผ่ว", (False, False): "🔴 แพ้ตลาด", (False, True): "🔵 เริ่มฟื้น"}
+    order = {"🟢 นำตลาด": 0, "🔵 เริ่มฟื้น": 1, "🟠 เริ่มแผ่ว": 2, "🔴 แพ้ตลาด": 3}
+    srows = []
+    for sec, (etf, th) in SECTORS.items():
+        rs = (px[etf] / px["SPY"]).dropna()
+        if len(rs) < 110:
+            continue
+        xr = (rs / rs.shift(63) - 1) * 100
+        yr = xr - xr.shift(21)
+        z = pd.DataFrame({"x": xr, "y": yr}).dropna()
+        if len(z) < 21:
+            continue
+        now_z = zone[(z["x"].iloc[-1] > 0, z["y"].iloc[-1] > 0)]
+        ago_z = zone[(z["x"].iloc[-21] > 0, z["y"].iloc[-21] > 0)]
+        srows.append({"กลุ่ม": f"{th} ({etf})", "โซนตอนนี้": now_z, "4 สัปดาห์ก่อน": ago_z,
+                      "เปลี่ยนโซน": "➡️ " + ago_z.split(" ", 1)[1] + " → " + now_z.split(" ", 1)[1] if now_z != ago_z else "",
+                      "ส่วนเกิน 3 เดือน %": z["x"].iloc[-1], "โมเมนตัม 1 เดือน": z["y"].iloc[-1],
+                      "1 สัปดาห์ %": _ret(px[etf], "5D"), "1 เดือน %": _ret(px[etf], "1M")})
+    if srows:
+        sd = pd.DataFrame(srows)
+        sd = sd.assign(_o=sd["โซนตอนนี้"].map(order)).sort_values(["_o", "ส่วนเกิน 3 เดือน %"], ascending=[True, False])
+        st.dataframe(sd.drop(columns="_o"), hide_index=True, width="stretch",
+                     column_config={**{k: st.column_config.NumberColumn(format="%+.1f%%") for k in
+                                       ["ส่วนเกิน 3 เดือน %", "1 สัปดาห์ %", "1 เดือน %"]},
+                                    "โมเมนตัม 1 เดือน": st.column_config.NumberColumn(format="%+.1f")})
+        moved = sd[sd["เปลี่ยนโซน"] != ""]
+        lead = sd[sd["โซนตอนนี้"] == "🟢 นำตลาด"]["กลุ่ม"].str.split(" ").str[0].tolist()
+        st.caption(("กลุ่มนำตลาดตอนนี้: " + (", ".join(lead) or "ไม่มี") + " · ")
+                   + (f"เปลี่ยนโซนใน 4 สัปดาห์: {len(moved)} กลุ่ม" if len(moved) else "ไม่มีกลุ่มไหนเปลี่ยนโซนใน 4 สัปดาห์")
+                   + " · ดูสัญญาณซื้อ/ขายรายกลุ่มได้ที่แท็บสัญญาณเทคนิค → 🏭 US Sector")
 
     # ---------- 5) เจาะรายกลุ่ม ----------
     st.markdown("#### 🔎 เจาะดูหุ้นในกลุ่ม")
@@ -216,8 +249,8 @@ def render_sector_heatmap(stocks: pd.DataFrame):
     cols = ["symbol", "name", "ราคา", "1D %", "5D %", "1M %", "YTD %", "cap", "yahoo"]
     t1, t2 = st.columns(2)
     t1.markdown(f"**🚀 ขึ้นแรงสุด ({per2})**")
-    clickable_table(t1, g.nlargest(10, per2)[cols], "sec_up", use_container_width=True, column_config=cfg)
+    clickable_table(t1, g.nlargest(10, per2)[cols], "sec_up", width="stretch", column_config=cfg)
     t2.markdown(f"**🔻 ลงแรงสุด ({per2})**")
-    clickable_table(t2, g.nsmallest(10, per2)[cols], "sec_down", use_container_width=True, column_config=cfg)
+    clickable_table(t2, g.nsmallest(10, per2)[cols], "sec_down", width="stretch", column_config=cfg)
     st.caption(f"{SECTORS[sec][1]}: {len(g)} หุ้นใน S&P 500 · 👆 คลิกแถวหุ้นเพื่อไปดูกราฟราคา "
                "(แล้วสลับไปแท็บ 🔎 ข้อมูลพื้นฐาน ได้ หุ้นตัวเดียวกัน)")

@@ -112,12 +112,12 @@ def render_rotation_history(px: pd.DataFrame):
                     xaxis_title="ผลตอบแทนส่วนเกินเทียบ S&P 500 (3 เดือน, %)", yaxis_title="โมเมนตัม (เปลี่ยนแปลงใน 1 เดือน)")
     g1, g2 = st.columns([1.3, 1])
     with g1:
-        st.plotly_chart(f, use_container_width=True)
+        st.plotly_chart(f, width="stretch")
         st.caption(f"ณ วันที่ {pick:%d %b %Y} · เส้นจาง = เส้นทาง {tail_n} สัปดาห์ก่อนหน้า")
     with g2:
         t = pd.DataFrame(rows).sort_values("ส่วนเกิน 3 เดือน %", ascending=False)
         pc = st.column_config.NumberColumn(format="%+.2f%%")
-        st.dataframe(t, hide_index=True, use_container_width=True,
+        st.dataframe(t, hide_index=True, width="stretch",
                      column_config={"ส่วนเกิน 3 เดือน %": pc, "โมเมนตัม": st.column_config.NumberColumn(format="%+.2f"),
                                     "1 เดือนถัดไป": pc, "3 เดือนถัดไป": pc})
         st.caption("คอลัมน์ \"เดือนถัดไป\" = หลังจากวันที่เลือก กลุ่มนี้ชนะ (+) หรือแพ้ (−) S&P 500 กี่ % "
@@ -184,14 +184,14 @@ def render_breadth_history(px: pd.DataFrame, pick: pd.Timestamp):
         f.add_vline(x=at, line_dash="dash", line_color="#d62728")
     f.update_layout(height=320, margin=dict(l=10, r=10, t=10, b=10), hovermode="x unified",
                     legend=dict(orientation="h", y=1.1), yaxis=dict(range=[0, 100], ticksuffix="%"))
-    st.plotly_chart(f, use_container_width=True)
+    st.plotly_chart(f, width="stretch")
     spy = px["SPY"][(px.index >= first) & (px.index <= last)]
     f2 = go.Figure(go.Scatter(x=spy.index, y=spy, name="SPY", line=dict(color="#898781", width=1.5)))
     if at is not None:
         f2.add_vline(x=at, line_dash="dash", line_color="#d62728")
     f2.update_layout(height=170, margin=dict(l=10, r=10, t=25, b=10), title="ราคา S&P 500 (SPY) ช่วงเดียวกัน",
                      hovermode="x unified")
-    st.plotly_chart(f2, use_container_width=True)
+    st.plotly_chart(f2, width="stretch")
     st.caption("เส้นประสีแดง = วันที่เลือก (ใช้ตัวเลื่อนเดียวกับ Sector Rotation ด้านบน) · "
                "เหนือ 50% = ขาขึ้นกระจายตัวดี · ถ้าดัชนีทำจุดสูงใหม่แต่ breadth ลดลง = ขึ้นด้วยหุ้นไม่กี่ตัว (divergence)")
 
@@ -207,7 +207,7 @@ def render_breadth_history(px: pd.DataFrame, pick: pd.Timestamp):
     if at is not None:
         f3.add_vline(x=at, line_dash="dash", line_color="#111")
     f3.update_layout(height=420, margin=dict(l=10, r=10, t=30, b=10), title="% หุ้นเหนือ MA200 รายกลุ่ม (รายสัปดาห์)")
-    st.plotly_chart(f3, use_container_width=True)
+    st.plotly_chart(f3, width="stretch")
 
     if at is not None:
         snap = pd.DataFrame({"กลุ่ม": [SECTOR_TH.get(s, s) for s in s200.columns],
@@ -216,7 +216,7 @@ def render_breadth_history(px: pd.DataFrame, pick: pd.Timestamp):
                              "เหนือ MA200 วันนี้ %": s200.iloc[-1].values}).sort_values("เหนือ MA200 %", ascending=False)
         snap["เปลี่ยนจากวันนั้น"] = snap["เหนือ MA200 วันนี้ %"] - snap["เหนือ MA200 %"]
         pc = st.column_config.NumberColumn(format="%.0f%%")
-        st.dataframe(snap, hide_index=True, use_container_width=True, column_config={
+        st.dataframe(snap, hide_index=True, width="stretch", column_config={
             "เหนือ MA50 %": pc, "เหนือ MA200 %": pc, "เหนือ MA200 วันนี้ %": pc,
             "เปลี่ยนจากวันนั้น": st.column_config.NumberColumn(format="%+.0f จุด")})
     st.caption(f"ข้อมูล {first:%d %b %Y} – {last:%d %b %Y} · ราคาปรับปันผลแล้ว (ตัวเลขจึงต่างจากแท็บ Heatmap เล็กน้อย) · "
@@ -270,7 +270,7 @@ def render_rotation_animation(rot: dict, wk: pd.DatetimeIndex):
             dict(method="animate", label=pd.Timestamp(fr.name).strftime("%d %b %y"), args=[[fr.name], {"frame": {"duration": 0, "redraw": True},
                                                                         "mode": "immediate"}])
             for fr in frames])])
-    st.plotly_chart(f, use_container_width=True)
+    st.plotly_chart(f, width="stretch")
 
 
 # ======================= 2) Backtest กลยุทธ์ A =======================
@@ -351,7 +351,7 @@ def render_backtest(px: pd.DataFrame):
     f.update_layout(height=380, margin=dict(l=10, r=10, t=10, b=10), hovermode="x unified",
                     legend=dict(orientation="h", y=1.08), yaxis=dict(title="เงินลงทุน (เริ่ม 100)",
                                                                      type="log" if log else "linear"))
-    st.plotly_chart(f, use_container_width=True)
+    st.plotly_chart(f, width="stretch")
 
     dd_s = bt["eq"] / bt["eq"].cummax() - 1
     dd_b = bt["bench"] / bt["bench"].cummax() - 1
@@ -361,7 +361,7 @@ def render_backtest(px: pd.DataFrame):
     f2.add_trace(go.Scatter(x=bt["เดือน"], y=dd_b * 100, name="S&P 500", line=dict(color="#898781", width=1.5, dash="dash")))
     f2.update_layout(height=220, margin=dict(l=10, r=10, t=30, b=10), title="ระยะห่างจากจุดสูงสุด (Drawdown)",
                      yaxis=dict(ticksuffix="%"), legend=dict(orientation="h", y=1.15), hovermode="x unified")
-    st.plotly_chart(f2, use_container_width=True)
+    st.plotly_chart(f2, width="stretch")
 
     y1, y2 = st.columns([1, 1.3])
     with y1:
@@ -372,7 +372,7 @@ def render_backtest(px: pd.DataFrame):
             include_groups=False).reset_index()
         yr["ส่วนต่าง"] = yr["กลยุทธ์ %"] - yr["S&P 500 %"]
         pc = st.column_config.NumberColumn(format="%+.1f%%")
-        st.dataframe(yr.sort_values("ปี", ascending=False), hide_index=True, use_container_width=True, height=360,
+        st.dataframe(yr.sort_values("ปี", ascending=False), hide_index=True, width="stretch", height=360,
                      column_config={"ปี": st.column_config.NumberColumn(format="%d"),
                                     "กลยุทธ์ %": pc, "S&P 500 %": pc, "ส่วนต่าง": pc})
     with y2:
@@ -380,7 +380,7 @@ def render_backtest(px: pd.DataFrame):
         h = bt[["เดือน", "ถือ", "กลยุทธ์ %", "S&P 500 %"]].copy()
         h["เดือน"] = h["เดือน"].dt.strftime("%b %Y")
         h["ถือ"] = h["ถือ"].map(lambda xs: ", ".join(f"{ETF_TH[x]} ({x})" for x in xs))
-        st.dataframe(h.iloc[::-1], hide_index=True, use_container_width=True, height=360,
+        st.dataframe(h.iloc[::-1], hide_index=True, width="stretch", height=360,
                      column_config={"กลยุทธ์ %": st.column_config.NumberColumn(format="%+.2f%%"),
                                     "S&P 500 %": st.column_config.NumberColumn(format="%+.2f%%")})
     nxt = look_now(px, top_n, lb)
