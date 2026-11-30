@@ -43,12 +43,43 @@ CSS = """
 """
 
 
+class YahooEmpty(Exception):
+    """Yahoo ไม่ส่งข้อมูล (มักเป็นเพราะจำกัดจำนวนครั้งที่เรียก) · ยกขึ้นในฟังก์ชันที่ cache เพื่อไม่ให้ cache ผลว่างไว้หลายชั่วโมง"""
+
+
+def yahoo_info(sym: str, tries: int = 3) -> dict:
+    """Ticker.info พร้อมลองใหม่เมื่อ Yahoo จำกัดการเรียก (บน Streamlit Cloud ใช้ IP ร่วมกับแอปอื่น จึงโดนบ่อย)"""
+    import time
+    for k in range(tries):
+        try:
+            i = yf.Ticker(sym).info or {}
+            if len(i) > 5:
+                return i
+        except Exception:
+            pass
+        if k < tries - 1:
+            time.sleep(1.5 * (k + 1))
+    return {}
+
+
 @st.cache_data(ttl=3600, show_spinner="กำลังดึงข้อมูลพื้นฐาน ...")
+def _get_info_cached(sym: str) -> dict:
+    i = yahoo_info(sym)
+    if not i:
+        raise YahooEmpty(sym)  # ไม่ cache ผลว่าง -> เปิดครั้งถัดไปจะลองดึงใหม่
+    return i
+
+
 def get_info(sym: str) -> dict:
     try:
-        return yf.Ticker(sym).info or {}
-    except Exception:
+        return _get_info_cached(sym)
+    except YahooEmpty:
         return {}
+
+
+def info_failed(sym: str) -> bool:
+    """True ถ้าดึงข้อมูลพื้นฐานจาก Yahoo ไม่ได้ (ไม่ใช่เพราะสินทรัพย์ไม่มีข้อมูล)"""
+    return not get_info(sym)
 
 
 @st.cache_data(ttl=6 * 3600, show_spinner=False)
@@ -360,7 +391,7 @@ def render_financials(sym: str):
 
 # ---------- analyst targets & forecasts ----------
 @st.cache_data(ttl=6 * 3600, show_spinner="กำลังดึงข้อมูลนักวิเคราะห์ ...")
-def get_estimates(sym: str) -> dict:
+def _get_estimates_cached(sym: str) -> dict:
     t = yf.Ticker(sym)
     out = {}
     for a in ["analyst_price_targets", "recommendations", "revenue_estimate", "earnings_estimate",
@@ -369,7 +400,16 @@ def get_estimates(sym: str) -> dict:
             out[a] = getattr(t, a)
         except Exception:
             out[a] = None
+    if all(v is None or (hasattr(v, "empty") and v.empty) or (isinstance(v, dict) and not v) for v in out.values()):
+        raise YahooEmpty(sym)  # ว่างทั้งหมด = น่าจะโดนจำกัดการเรียก ไม่ cache
     return out
+
+
+def get_estimates(sym: str) -> dict:
+    try:
+        return _get_estimates_cached(sym)
+    except YahooEmpty:
+        return {}
 
 
 def _df(x):

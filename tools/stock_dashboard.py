@@ -17,7 +17,7 @@ from plotly.subplots import make_subplots
 import streamlit as st
 import yfinance as yf
 
-from stock_profile import render_header, render_metrics, render_analyst, render_financials
+from stock_profile import render_header, render_metrics, render_analyst, render_financials, info_failed
 from world_markets import load_world, get_world, render_world, flag_url
 from index_fundamentals import render_index_fundamentals
 from sector_heatmap import render_sector_heatmap, clickable_table
@@ -632,6 +632,10 @@ with tab_fund:
             render_analyst(sym)
         with f3:
             render_financials(sym)
+    elif info_failed(sym):
+        st.warning("⏳ ดึงข้อมูลพื้นฐานจาก Yahoo Finance ไม่ได้ชั่วคราว (Yahoo จำกัดจำนวนครั้งที่เรียกข้อมูล "
+                   "ซึ่งเกิดบ่อยบนเซิร์ฟเวอร์ฟรีที่ใช้ร่วมกับแอปอื่น) · รอ 1–2 นาทีแล้วเลือกหุ้นใหม่ "
+                   "หรือกดปุ่ม 🔄 ดึงข้อมูลใหม่ตอนนี้ ที่แถบซ้าย · ระบบไม่เก็บผลว่างไว้ จึงลองใหม่ได้ทันที")
     else:
         st.info("สินทรัพย์นี้ไม่ใช่หุ้นรายตัว (เช่น ดัชนี/สินค้าโภคภัณฑ์/ค่าเงิน/คริปโต) จึงไม่มีข้อมูลพื้นฐาน "
                 "ดูกราฟได้ที่แท็บ 📈 กราฟราคา")
