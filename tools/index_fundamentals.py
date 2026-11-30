@@ -13,7 +13,7 @@ import plotly.graph_objects as go
 import streamlit as st
 import yfinance as yf
 
-from stock_profile import CSS, metric_html, num, pct, _num
+from stock_profile import CSS, metric_html, num, pct, _num, yahoo_info, YahooEmpty
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SET100_CSV = os.path.join(HERE, "..", "files", "set100.csv")
@@ -37,34 +37,45 @@ def _fix_symbol(s: str, etf: str) -> str:
 
 
 def _info(sym: str) -> dict:
-    try:
-        i = yf.Ticker(sym).info or {}
-        return {k: i.get(k) for k in KEYS}
-    except Exception:
-        return {}
+    i = yahoo_info(sym, tries=2)
+    return {k: i.get(k) for k in KEYS} if i else {}
 
 
 @st.cache_data(ttl=6 * 3600, show_spinner="กำลังดึงข้อมูล ETF ของดัชนี ...")
-def etf_data(etf: str) -> dict:
+def _etf_data_cached(etf: str) -> dict:
     t = yf.Ticker(etf)
     out = {"info": {}, "top": pd.DataFrame(), "eq": pd.DataFrame(), "sectors": {}, "desc": ""}
-    try:
-        i = t.info or {}
+    i = yahoo_info(etf)
+    if i:
         out["info"] = {k: i.get(k) for k in ["longName", "trailingPE", "yield", "totalAssets", "ytdReturn",
                                              "netExpenseRatio", "currency"]}
-    except Exception:
-        pass
     try:
         fd = t.funds_data
         out["top"], out["eq"] = fd.top_holdings, fd.equity_holdings
         out["sectors"], out["desc"] = dict(fd.sector_weightings or {}), fd.description or ""
     except Exception:
         pass
+    if not out["info"] and (out["top"] is None or out["top"].empty):
+        raise YahooEmpty(etf)  # ไม่ cache ผลว่าง
     return out
 
 
-@st.cache_data(ttl=6 * 3600, show_spinner="กำลังดึงมุมมองนักวิเคราะห์ของหุ้นในดัชนี ...")
+def etf_data(etf: str) -> dict:
+    try:
+        return _etf_data_cached(etf)
+    except YahooEmpty:
+        return {"info": {}, "top": pd.DataFrame(), "eq": pd.DataFrame(), "sectors": {}, "desc": "", "failed": True}
+
+
 def holdings_table(etf: str) -> pd.DataFrame:
+    try:
+        return _holdings_cached(etf)
+    except YahooEmpty:
+        return pd.DataFrame()
+
+
+@st.cache_data(ttl=6 * 3600, show_spinner="กำลังดึงมุมมองนักวิเคราะห์ของหุ้นในดัชนี ...")
+def _holdings_cached(etf: str) -> pd.DataFrame:
     """หุ้น 10 อันดับแรก + ข้อมูลนักวิเคราะห์รายตัว"""
     if etf == "SET50":  # THD ไม่มีรายชื่อ holdings -> ใช้ SET50 เรียงตามมูลค่าตลาด
         s = pd.read_csv(SET100_CSV, comment="#", encoding="utf-8-sig")
@@ -83,11 +94,13 @@ def holdings_table(etf: str) -> pd.DataFrame:
     else:
         th = etf_data(etf)["top"]
         if th is None or th.empty:
-            return pd.DataFrame()
+            raise YahooEmpty(etf)
         top = pd.DataFrame({"symbol": [_fix_symbol(x, etf) for x in th.index],
                             "weight": th["Holding Percent"].values, "name": th["Name"].values})
-    with ThreadPoolExecutor(10) as ex:
+    with ThreadPoolExecutor(3) as ex:  # เรียกพร้อมกันน้อยลง ลดโอกาสโดน Yahoo จำกัด
         infos = list(ex.map(_info, top["symbol"]))
+    if not any(infos):
+        raise YahooEmpty(etf)
     df = pd.concat([top.reset_index(drop=True), pd.DataFrame(infos)], axis=1)
     df["name"] = [n or i.get("longName") or i.get("shortName") or s
                   for n, i, s in zip(df["name"], infos, df["symbol"])]
@@ -115,6 +128,9 @@ def render_index_fundamentals(row, level=None):
     proxy = "THD (iShares MSCI Thailand) + หุ้น SET50" if etf == "SET50" else etf
     e = etf_data("THD" if etf == "SET50" else etf)
     h = holdings_table(etf)
+    if e.get("failed") or h.empty:
+        st.warning("⏳ ดึงข้อมูลพื้นฐานบางส่วนจาก Yahoo Finance ไม่ได้ชั่วคราว (Yahoo จำกัดจำนวนครั้งที่เรียกข้อมูล "
+                   "ซึ่งเกิดบ่อยบนเซิร์ฟเวอร์ฟรีที่ใช้ร่วมกับแอปอื่น) · รอ 1–2 นาทีแล้วเปิดใหม่ หรือกด 🔄 ดึงข้อมูลใหม่ตอนนี้ ที่แถบซ้าย")
 
     # ----- ตัวชี้วัดระดับดัชนี -----
     eq = e["eq"]
