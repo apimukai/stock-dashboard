@@ -13,7 +13,7 @@ import plotly.graph_objects as go
 import streamlit as st
 import yfinance as yf
 
-from stock_profile import CSS, metric_html, num, pct, _num, yahoo_info, YahooEmpty
+from stock_profile import CSS, metric_html, num, pct, _num, yahoo_info, YahooEmpty, snapshot
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SET100_CSV = os.path.join(HERE, "..", "files", "set100.csv")
@@ -37,7 +37,7 @@ def _fix_symbol(s: str, etf: str) -> str:
 
 
 def _info(sym: str) -> dict:
-    i = yahoo_info(sym, tries=2)
+    i = yahoo_info(sym, tries=1) or snapshot("info")[0].get(sym) or {}
     return {k: i.get(k) for k in KEYS} if i else {}
 
 
@@ -64,7 +64,15 @@ def etf_data(etf: str) -> dict:
     try:
         return _etf_data_cached(etf)
     except YahooEmpty:
+        pass
+    data, upd = snapshot("etf")  # สำเนาจาก GitHub Actions
+    r = data.get(etf)
+    if not r or not r.get("top"):
         return {"info": {}, "top": pd.DataFrame(), "eq": pd.DataFrame(), "sectors": {}, "desc": "", "failed": True}
+    top = pd.DataFrame({"Name": r["top"]["name"], "Holding Percent": r["top"]["pct"]}, index=r["top"]["symbol"])
+    eq = pd.DataFrame({etf: list((r.get("eq") or {}).values())}, index=list((r.get("eq") or {}).keys()))
+    return {"info": r.get("info") or {}, "top": top, "eq": eq, "sectors": r.get("sectors") or {},
+            "desc": r.get("desc") or "", "snapshot": upd}
 
 
 def holdings_table(etf: str) -> pd.DataFrame:
@@ -128,7 +136,9 @@ def render_index_fundamentals(row, level=None):
     proxy = "THD (iShares MSCI Thailand) + หุ้น SET50" if etf == "SET50" else etf
     e = etf_data("THD" if etf == "SET50" else etf)
     h = holdings_table(etf)
-    if e.get("failed") or h.empty:
+    if e.get("snapshot") and not h.empty:
+        st.caption(f"📦 Yahoo ไม่ตอบชั่วคราว · ข้อมูลพื้นฐานจากสำเนาวันที่ {pd.Timestamp(e['snapshot']):%d/%m/%Y} (อัปเดตทุกสัปดาห์)")
+    elif e.get("failed") or h.empty:
         st.warning("⏳ ดึงข้อมูลพื้นฐานบางส่วนจาก Yahoo Finance ไม่ได้ชั่วคราว (Yahoo จำกัดจำนวนครั้งที่เรียกข้อมูล "
                    "ซึ่งเกิดบ่อยบนเซิร์ฟเวอร์ฟรีที่ใช้ร่วมกับแอปอื่น) · รอ 1–2 นาทีแล้วเปิดใหม่ หรือกด 🔄 ดึงข้อมูลใหม่ตอนนี้ ที่แถบซ้าย")
 

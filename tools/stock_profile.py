@@ -70,11 +70,54 @@ def _get_info_cached(sym: str) -> dict:
     return i
 
 
+FUND_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "files", "fundamentals")
+
+
+@st.cache_data(show_spinner=False)
+def _load_snapshot(path: str, mtime: float) -> dict:
+    import json
+    return json.load(open(path, encoding="utf-8"))
+
+
+def snapshot(name: str) -> tuple:
+    """สำเนาข้อมูลพื้นฐานที่ GitHub Actions เก็บไว้ (files/fundamentals/<name>.json) -> (data, เวลาอัปเดต)"""
+    p = os.path.join(FUND_DIR, f"{name}.json")
+    if not os.path.exists(p):
+        return {}, None
+    try:
+        d = _load_snapshot(p, os.path.getmtime(p))
+        return d.get("data", {}), d.get("updated")
+    except Exception:
+        return {}, None
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def _last_two_closes(sym: str):
+    try:
+        h = yf.Ticker(sym).history(period="5d", interval="1d")["Close"].dropna()
+        return (float(h.iloc[-1]), float(h.iloc[-2]) if len(h) > 1 else None) if len(h) else (None, None)
+    except Exception:
+        return None, None
+
+
 def get_info(sym: str) -> dict:
+    """ข้อมูลพื้นฐานสดจาก Yahoo · ถ้า Yahoo ไม่ตอบ ใช้สำเนาจาก files/fundamentals (ราคาแทนด้วยราคาปิดล่าสุดจากกราฟ)"""
     try:
         return _get_info_cached(sym)
     except YahooEmpty:
+        pass
+    data, upd = snapshot("info")
+    i = data.get(sym)
+    if not i:
         return {}
+    i = dict(i)
+    last, prev = _last_two_closes(sym)
+    if last is not None:
+        i["regularMarketPrice"] = i["currentPrice"] = last
+        if prev is not None:
+            i["regularMarketPreviousClose"] = i["previousClose"] = prev
+    i["_snapshot"] = upd
+    return i
 
 
 def info_failed(sym: str) -> bool:
@@ -161,6 +204,9 @@ def render_header(sym: str, display_name: str = "", chips_on: bool = True) -> bo
     st.markdown(CSS, unsafe_allow_html=True)
     h1, h2 = st.columns([3, 1])
     h1.markdown(f"### {name}  \n`{sym}`")
+    if i.get("_snapshot"):
+        h1.caption(f"📦 Yahoo ไม่ตอบชั่วคราว · ข้อมูลพื้นฐานจากสำเนาวันที่ {pd.Timestamp(i['_snapshot']):%d/%m/%Y} "
+                   "(อัปเดตทุกสัปดาห์) · ราคาเป็นราคาปิดล่าสุด · งบการเงินและประมาณการรายปีอาจไม่ขึ้นจนกว่า Yahoo จะตอบ")
     if price is not None:
         h2.metric(f"ราคาล่าสุด ({cur})", f"{price:,.2f}",
                   None if not prev else f"{price - prev:+,.2f} ({(price / prev - 1) * 100:+.2f}%)")
