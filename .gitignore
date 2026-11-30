@@ -27,6 +27,8 @@
 !/files/signal_cache/
 # รายงานประจำวันย้อนหลัง (tools/snapshot_report.py)
 !/files/daily_report/
+# สำเนาข้อมูลพื้นฐาน (tools/snapshot_fundamentals.py)
+!/files/fundamentals/
 
 __pycache__/
 *.pyc
