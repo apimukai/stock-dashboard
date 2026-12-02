@@ -7,3 +7,10 @@ date,yahoo,symbol,groups,verdict,score,spec,box,dir,mom,mom_rank,price
 2026-11-30,XLRE,XLRE,strong,ถือ,2,40,B,SW,0.075,290.0,43.69
 2026-11-30,XLF,XLF,strong,รอ,1,45,G,SW,0.0923,279.0,56.87
 2026-11-30,XLE,XLE,watch,รอ,0,10,EYE,DN,0.5831,47.0,62.22
+2026-12-01,XLC,XLC,strong|star,ซื้อ,6,90,G,V,-0.1235,419.0,110.89
+2026-12-01,XLI,XLI,strong|star,ซื้อ,5,60,G,V,0.1017,267.0,170.02
+2026-12-01,XLY,XLY,strong|star,ซื้อ,4,80,G,V,-0.0161,358.0,121.41
+2026-12-01,XLB,XLB,strong|star,ถือ,2,45,G,V,0.2012,183.0,51.7
+2026-12-01,XLU,XLU,strong,ถือ,2,40,G,SW,-0.0143,356.0,43.89
+2026-12-01,XLF,XLF,strong,รอ,1,30,G,SW,0.0763,288.0,56.84
+2026-12-01,XLE,XLE,watch,รอ,0,10,EYE,DN,0.5924,33.0,63.09
