@@ -288,6 +288,7 @@ def lw_chart(df: pd.DataFrame, ma=(10, 50, 200), ma_kind: str = "SMA", events: p
         lines.append({"name": L["name"], "color": L["color"], "dashed": L.get("dashed", False), "extra": True,
                       "data": L["data"]})
     bg, fg, grid = _theme()
+    FS_JS_BG = FS_JS.replace("__BG__", bg)
     payload = json.dumps({"candles": candles, "closes": closes, "vols": vols, "lines": lines, "marks": marks,
                           "line": line, "intraday": intraday, "bg": bg, "fg": fg, "grid": grid, "h": height,
                           "vis": int(visible_bars)})
@@ -363,29 +364,61 @@ function layout() {{  // ตรวจความกว้างจอทุก�
   Object.assign(fsBtn.style, s ? {{ top: 'auto', bottom: '34px', right: 'auto', left: '6px' }}
                                : {{ top: '4px', bottom: 'auto', right: '62px', left: 'auto' }});
 }}
-const pdoc = (() => {{ try {{ return window.parent.document; }} catch (e) {{ return null; }} }})();
-const isFull = () => !!((pdoc && pdoc.fullscreenElement === window.frameElement) || document.fullscreenElement);
+{FS_JS_BG}
+const isFull = () => FS.isFull();
 function fit() {{
   const full = isFull();
   chart.applyOptions({{ width: el.clientWidth, height: full ? Math.max(300, window.innerHeight - 8) : H }});
   fsBtn.textContent = full ? '✕ ออกจากเต็มจอ' : '⛶ เต็มจอ';
 }}
-fsBtn.onclick = async () => {{
-  try {{
-    if (isFull()) {{ await (pdoc && pdoc.fullscreenElement ? pdoc.exitFullscreen() : document.exitFullscreen()); }}
-    else {{
-      try {{ await window.frameElement.requestFullscreen(); }}          // ขยายทั้งกรอบกราฟ
-      catch (e1) {{ await document.documentElement.requestFullscreen(); }} // สำรอง: เต็มจอจากในกรอบเอง
-    }}
-  }} catch (e) {{ fsBtn.textContent = 'เบราว์เซอร์ไม่อนุญาตเต็มจอ'; return; }}
-  setTimeout(fit, 150);
-}};
+fsBtn.onclick = async () => {{ await FS.toggle(); setTimeout(() => {{ layout(); fit(); }}, 200); }};
 layout(); fit();
 window.addEventListener('resize', () => setTimeout(fit, 50));
 try {{ window.parent.addEventListener('resize', () => setTimeout(() => {{ layout(); fit(); }}, 80)); }} catch (e) {{}}
 new ResizeObserver(() => chart.applyOptions({{ width: el.clientWidth }})).observe(el);
 </script>"""
     st.iframe(html, height=height + 8)
+
+
+FS_JS = r"""
+// ---- เต็มจอ: ลอง Fullscreen API (มาตรฐาน -> webkit ของ Safari iPad) · ถ้าเบราว์เซอร์ไม่อนุญาต (iPhone) ใช้โหมดขยายเต็มหน้าแทน ----
+const FS = (() => {
+  const fr = window.frameElement;
+  const pdoc = (() => { try { return window.parent.document; } catch (e) { return null; } })();
+  let pseudo = false, saved = '', savedOv = '';
+  const realEl = () => (pdoc && (pdoc.fullscreenElement || pdoc.webkitFullscreenElement)) || document.fullscreenElement || document.webkitFullscreenElement;
+  const real = () => !!realEl();
+  const isFull = () => pseudo || real();
+  function pseudoOn() {
+    if (!fr) return;
+    saved = fr.getAttribute('style') || '';
+    fr.style.cssText = saved + ';position:fixed;left:0;top:0;width:100vw;max-width:none;height:100vh;height:100dvh;z-index:2147483646;border:0;background:__BG__';
+    if (pdoc) { savedOv = pdoc.body.style.overflow; pdoc.body.style.overflow = 'hidden'; }
+    pseudo = true;
+  }
+  function pseudoOff() { fr.setAttribute('style', saved); if (pdoc) pdoc.body.style.overflow = savedOv; pseudo = false; }
+  async function toggle() {
+    if (pseudo) { pseudoOff(); return; }
+    if (real()) {
+      const d = (pdoc && (pdoc.fullscreenElement || pdoc.webkitFullscreenElement)) ? pdoc : document;
+      try { await (d.exitFullscreen || d.webkitExitFullscreen).call(d); } catch (e) {}
+      return;
+    }
+    for (const el of [fr, document.documentElement]) {
+      const f = el && (el.requestFullscreen || el.webkitRequestFullscreen);
+      if (!f) continue;
+      try { await f.call(el); } catch (e) { continue; }
+      await new Promise(r => setTimeout(r, 300));
+      if (real()) return;
+    }
+    pseudoOn();  // iPhone Safari ไม่มีเต็มจอสำหรับหน้าเว็บ -> ขยายกรอบกราฟให้เต็มหน้าแทน (หมุนจอแนวนอนได้)
+  }
+  const esc = e => { if (e.key === 'Escape' && pseudo) { pseudoOff(); window.dispatchEvent(new Event('resize')); } };
+  window.addEventListener('keydown', esc);
+  try { window.parent.addEventListener('keydown', esc); } catch (e) {}
+  return { isFull, toggle };
+})();
+"""
 
 
 # ---------------- TradingView Advanced Chart (ฝังของจริง) ----------------
@@ -424,6 +457,7 @@ def tv_widget(sym: str, height: int = 680, interval: str = "D"):
         return
     bg, _, _ = _theme()
     _, fg, _ = _theme()
+    FS_JS_BG = FS_JS.replace("__BG__", bg)
     # autosize = กราฟขยายเต็มกรอบ จึงโตตามเมื่อกดเต็มจอ (html/body ต้องสูง 100% ไม่งั้นวิดเจ็ตเตี้ย)
     cfg = {"autosize": True, "symbol": tv_symbol(sym), "interval": interval, "timezone": "Asia/Bangkok",
            "theme": "dark" if bg != "#ffffff" else "light", "style": "1", "locale": "th_TH",
@@ -449,18 +483,11 @@ def tv_widget(sym: str, height: int = 680, interval: str = "D"):
 </div>
 <script>
 const fsBtn = document.getElementById('fs');
-const pdoc = (() => {{ try {{ return window.parent.document; }} catch (e) {{ return null; }} }})();
-const isFull = () => !!((pdoc && pdoc.fullscreenElement === window.frameElement) || document.fullscreenElement);
-fsBtn.onclick = async () => {{
-  try {{
-    if (isFull()) {{ await (pdoc && pdoc.fullscreenElement ? pdoc.exitFullscreen() : document.exitFullscreen()); }}
-    else {{
-      try {{ await window.frameElement.requestFullscreen(); }}          // ขยายทั้งกรอบกราฟ
-      catch (e1) {{ await document.documentElement.requestFullscreen(); }} // สำรอง: เต็มจอจากในกรอบเอง
-    }}
-  }} catch (e) {{ fsBtn.textContent = 'เบราว์เซอร์ไม่อนุญาตเต็มจอ'; return; }}
-}};
-window.addEventListener('resize', () => {{ fsBtn.textContent = isFull() ? '✕ ออกจากเต็มจอ' : '⛶ เต็มจอ'; }});
+{FS_JS_BG}
+const isFull = () => FS.isFull();
+const label = () => {{ fsBtn.textContent = isFull() ? '✕ ออกจากเต็มจอ' : '⛶ เต็มจอ'; }};
+fsBtn.onclick = async () => {{ await FS.toggle(); setTimeout(label, 250); }};
+window.addEventListener('resize', () => setTimeout(label, 50));
 // จอมือถือ: กรอบเตี้ยลง (วิดเจ็ตขยายตามกรอบอยู่แล้ว)
 try {{ if (window.parent.innerWidth <= 640 && window.frameElement) window.frameElement.style.height = '480px'; }} catch (e) {{}}
 </script>"""
