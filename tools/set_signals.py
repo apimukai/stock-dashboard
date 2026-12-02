@@ -400,21 +400,75 @@ def summary_text(lvl, n_sup, n_warn):
 
 
 # ======================= ข้อมูล =======================
-@st.cache_data(ttl=3600, show_spinner="กำลังดึงราคาย้อนหลังของหุ้นทั้งชุด (ครั้งแรกอาจใช้เวลาราว 1–2 นาที) ...")
-def load_prices(syms: tuple, period: str = "10y") -> dict:
+def _download(syms: tuple, period: str, min_len: int) -> dict:
     # ราคาจริง (ไม่ปรับปันผล ปรับเฉพาะ split) ให้ตรงกับ set.or.th ที่ SOMMIT ใช้ · เก็บ Adj Close ไว้คิดผลตอบแทนใน backtest
     d = yf.download(list(syms), period=period, interval="1d", group_by="ticker", auto_adjust=False,
                     progress=False, threads=True)
     out = {}
     for s in syms:
         try:
-            x = d[s].dropna(subset=["Close"])
+            x = d[s].dropna(subset=["Close"]) if len(syms) > 1 or isinstance(d.columns, pd.MultiIndex) else d.dropna(subset=["Close"])
         except KeyError:
             continue
         x.index = pd.DatetimeIndex(x.index.tz_localize(None) if x.index.tz is not None else x.index)
-        if len(x) >= 230:
+        if len(x) >= min_len:
             out[s] = x
     return out
+
+
+@st.cache_data(ttl=12 * 3600, show_spinner="กำลังดึงราคาย้อนหลังของหุ้นทั้งชุด (ครั้งแรกอาจใช้เวลาราว 1–2 นาที) ...")
+def _prices_base(syms: tuple, period: str) -> dict:
+    return _download(syms, period, 230)
+
+
+@st.cache_data(ttl=3600, show_spinner="กำลังดึงราคาล่าสุด ...")
+def _prices_recent(syms: tuple) -> tuple:
+    """ราคา 5 วันล่าสุด (รวมแท่งของวันนี้ระหว่างตลาดเปิด) · ดึงใหม่ทุก 1 ชั่วโมง"""
+    return _download(syms, "5d", 1), pd.Timestamp.now(tz="Asia/Bangkok")
+
+
+def load_prices(syms: tuple, period: str = "10y") -> dict:
+    """ประวัติยาว (ดึงใหม่ทุก 12 ชม.) ต่อด้วยราคา 5 วันล่าสุด (ดึงใหม่ทุก 1 ชม.) -> สัญญาณอัปเดตระหว่างวันได้โดยไม่ต้องโหลดทั้งหมดใหม่"""
+    base = _prices_base(syms, period)
+    try:
+        rec, _ = _prices_recent(syms)
+    except Exception:
+        rec = {}
+    out = {}
+    for s, x in base.items():
+        r = rec.get(s)
+        if r is not None and len(r):
+            x = pd.concat([x[x.index < r.index[0]], r[x.columns.intersection(r.columns)]])
+        out[s] = x
+    return out
+
+
+def prices_fetched_at(syms: tuple):
+    """เวลาที่ดึงราคาล่าสุดของชุดนี้ (เวลาไทย)"""
+    try:
+        return _prices_recent(syms)[1]
+    except Exception:
+        return None
+
+
+def _clear_prices():
+    _prices_base.clear()
+    _prices_recent.clear()
+
+
+load_prices.clear = _clear_prices
+
+
+# ตลาดเปิดอยู่ไหม (ใช้เลือกโหมดระหว่างวันเป็นค่าเริ่มต้น)
+MARKET_HOURS = {"TH": ("Asia/Bangkok", (10, 0), (16, 40)), "US": ("America/New_York", (9, 30), (16, 0)),
+                "SEC": ("America/New_York", (9, 30), (16, 0)), "MY": ("America/New_York", (9, 30), (16, 0))}
+
+
+def market_open(market: str) -> bool:
+    from zoneinfo import ZoneInfo
+    tz, a, b = MARKET_HOURS[market]
+    now = dt.datetime.now(ZoneInfo(tz))
+    return now.weekday() < 5 and a <= (now.hour, now.minute) <= b
 
 
 MY_CSV = os.path.join(FILES, "my_list.csv")  # รายชื่อของฉัน: หุ้น/ETF นอกดัชนีที่อยากให้สแกนสัญญาณด้วย
@@ -1239,18 +1293,35 @@ def render_signals_tab(universe: pd.DataFrame, clickable_table=None, market: str
     sort = o2.selectbox("เรียงตาม", SORTS, key=f"{p}_sort", index=0 if market == "TH" else 4)
     flt = o3.selectbox("กรอง", FILTERS, key=f"{p}_flt")
     # ใช้ผลที่ GitHub Actions คำนวณไว้ทุกวันทำการ (เปิดได้ทันที) เมื่อดูวันล่าสุดด้วยแท่งรายวัน · ปิดสวิตช์ = คำนวณสดจากราคาล่าสุด
-    h_cached, from_cache = None, False
+    h_cached, from_cache, intraday = None, False, False
     if asof is None and tf == "D":
-        fast = st.toggle("⚡ ใช้ผลที่คำนวณไว้ล่วงหน้า (ราคาปิดล่าสุด · เปิดเร็ว)", value=True, key=f"{p}_fast",
-                         help="ปิดสวิตช์เพื่อคำนวณสดจากราคาล่าสุดของ Yahoo (รวมราคาระหว่างวัน) · ใช้เวลานานกว่า")
-        if fast:
+        MODES = ["📅 ราคาปิดล่าสุด (คำนวณไว้แล้ว · เปิดเร็ว)", "⏱️ ระหว่างวัน (อัปเดตทุก 1 ชั่วโมง)"]
+        is_open = market_open(market)
+        mode = st.radio("ข้อมูลที่ใช้คำนวณ", MODES, index=1 if is_open else 0, horizontal=True, key=f"{p}_mode",
+                        help="ระหว่างวัน = ใช้ราคาล่าสุดของวันนี้ (แท่งยังไม่ปิด) ดึงใหม่ทุก 1 ชั่วโมง · "
+                             "ตอนตลาดเปิดจะเลือกให้อัตโนมัติ · ราคาปิดล่าสุด = ผลที่ GitHub คำนวณไว้ทุกเช้า")
+        if mode == MODES[0]:
             tc, h_cached = load_cache(market)
             if tc is not None:
                 t, from_cache = tc, True
+        else:
+            intraday = True
+            _, h_cached = load_cache(market)  # ประวัติการติดกลุ่มถึงวันก่อน (คำนวณไว้แล้ว) แล้วต่อด้วยวันนี้ด้านล่าง
     if not from_cache:
-        h_cached = None
-        with st.spinner("กำลังคำนวณสัญญาณ ..."):
+        with st.spinner("กำลังคำนวณสัญญาณจากราคาล่าสุด ..."):
             t = signal_table(syms, tf, market, asof)
+        if not intraday:
+            h_cached = None
+        elif h_cached is not None and len(t):  # ต่อประวัติด้วยสถานะของวันนี้ (นับวันติดกลุ่มต่อเนื่องได้ถูก)
+            last = h_cached["date"].max()
+            tt = t[~t["stale"] & (t["date"] > last)]
+            if len(tt):
+                today = pd.DataFrame({"date": tt["date"].max(), "yahoo": tt["yahoo"],
+                                      "strong": tt["box"].isin(["G", "B"]), "watch": tt["box"].isin(["EYE", "RG"]),
+                                      "purple": tt["purple"].astype(bool), "star": tt["watch"].astype(bool),
+                                      "mom": tt["mom_rank"] <= 20})
+                today["pass"] = today["mom"] & (tt["box"] != "X").to_numpy()
+                h_cached = pd.concat([h_cached, today], ignore_index=True)
     if t.empty:
         st.warning("ไม่มีข้อมูลราคาพอสำหรับวันที่เลือก")
         return
@@ -1278,6 +1349,10 @@ def render_signals_tab(universe: pd.DataFrame, clickable_table=None, market: str
             up = cache_updated_at()
             how = ("⚡ ผลคำนวณล่วงหน้าจากราคาปิด · " + (f"อัปเดตล่าสุด {up:%d/%m/%Y %H:%M} น." if up is not None
                                                          else "อัปเดตทุกวันทำการ") + " (ปกติช่วงสายราว 10:00–11:30 น.)")
+        elif intraday:
+            at = prices_fetched_at(syms)
+            how = ("⏱️ ราคาระหว่างวัน" + (f" ณ {at:%H:%M} น." if at is not None else "") + " · ดึงใหม่ทุก 1 ชั่วโมง · "
+                   "แท่งวันนี้ยังไม่ปิด สัญญาณอาจเปลี่ยนก่อนตลาดปิด (ผล backtest อิงราคาปิด)")
         else:
             how = f"คำนวณสดจาก Yahoo Finance ({src})"
         st.caption(f"ข้อมูลถึง {day:%d %b %Y} · {len(t)} หุ้น · {how} · "
