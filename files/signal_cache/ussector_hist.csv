@@ -1,6 +1,4 @@
 date,yahoo,groups
-2026-10-06,__day__,
-2026-10-07,__day__,
 2026-10-08,__day__,
 2026-10-09,__day__,
 2026-10-12,__day__,
@@ -39,8 +37,8 @@ date,yahoo,groups
 2026-11-27,__day__,
 2026-11-30,__day__,
 2026-12-01,__day__,
-2026-10-06,XLK,pass|mom|strong
-2026-10-07,XLK,pass|mom|strong
+2026-12-02,__day__,
+2026-12-03,__day__,
 2026-10-08,XLK,pass|mom
 2026-10-09,XLK,pass|mom|strong
 2026-10-12,XLK,pass|mom
@@ -79,8 +77,8 @@ date,yahoo,groups
 2026-11-27,XLK,mom
 2026-11-30,XLK,pass|mom
 2026-12-01,XLK,pass|mom
-2026-10-06,XLC,pass|mom
-2026-10-07,XLC,mom
+2026-12-02,XLK,pass|mom
+2026-12-03,XLK,pass|mom
 2026-10-08,XLC,pass|mom|strong
 2026-10-09,XLC,mom
 2026-10-12,XLC,pass|mom
@@ -119,8 +117,8 @@ date,yahoo,groups
 2026-11-27,XLC,pass|mom|watch|star
 2026-11-30,XLC,pass|mom|watch|star
 2026-12-01,XLC,pass|mom|strong|star
-2026-10-06,XLY,pass|mom
-2026-10-07,XLY,pass|mom
+2026-12-02,XLC,pass|mom|strong|star
+2026-12-03,XLC,pass|mom
 2026-10-08,XLY,pass|mom
 2026-10-09,XLY,pass|mom
 2026-10-12,XLY,pass|mom
@@ -159,8 +157,8 @@ date,yahoo,groups
 2026-11-27,XLY,pass|mom|strong
 2026-11-30,XLY,pass|mom|strong
 2026-12-01,XLY,pass|mom|strong|star
-2026-10-06,XLP,pass|mom
-2026-10-07,XLP,pass|mom
+2026-12-02,XLY,pass|mom|strong|star
+2026-12-03,XLY,pass|mom|strong|star
 2026-10-08,XLP,pass|mom|strong
 2026-10-09,XLP,pass|mom|strong
 2026-10-12,XLP,pass|mom|strong
@@ -199,8 +197,8 @@ date,yahoo,groups
 2026-11-27,XLP,pass|mom|strong
 2026-11-30,XLP,pass|mom
 2026-12-01,XLP,pass|mom
-2026-10-06,XLF,mom
-2026-10-07,XLF,mom
+2026-12-02,XLP,pass|mom|strong
+2026-12-03,XLP,pass|mom|strong
 2026-10-08,XLF,pass|mom|watch
 2026-10-09,XLF,pass|mom|watch
 2026-10-12,XLF,pass|mom|watch
@@ -239,8 +237,8 @@ date,yahoo,groups
 2026-11-27,XLF,pass|mom|strong
 2026-11-30,XLF,pass|mom|strong
 2026-12-01,XLF,pass|mom|strong
-2026-10-06,XLV,mom
-2026-10-07,XLV,pass|mom|strong
+2026-12-02,XLF,pass|mom|strong
+2026-12-03,XLF,pass|mom
 2026-10-08,XLV,pass|mom
 2026-10-09,XLV,pass|mom|strong
 2026-10-12,XLV,pass|mom|strong
@@ -279,8 +277,8 @@ date,yahoo,groups
 2026-11-27,XLV,pass|mom|strong
 2026-11-30,XLV,pass|mom|strong
 2026-12-01,XLV,pass|mom
-2026-10-06,XLI,pass|mom|watch
-2026-10-07,XLI,mom
+2026-12-02,XLV,pass|mom|strong
+2026-12-03,XLV,pass|mom
 2026-10-08,XLI,mom
 2026-10-09,XLI,mom
 2026-10-12,XLI,mom
@@ -319,8 +317,8 @@ date,yahoo,groups
 2026-11-27,XLI,pass|mom
 2026-11-30,XLI,pass|mom
 2026-12-01,XLI,pass|mom|strong|star
-2026-10-06,XLE,pass|mom|strong
-2026-10-07,XLE,pass|mom|strong
+2026-12-02,XLI,pass|mom|strong|star
+2026-12-03,XLI,pass|mom|strong|star
 2026-10-08,XLE,pass|mom|strong|star
 2026-10-09,XLE,pass|mom|strong
 2026-10-12,XLE,pass|mom|strong|star
@@ -359,8 +357,8 @@ date,yahoo,groups
 2026-11-27,XLE,pass|mom|watch
 2026-11-30,XLE,pass|mom|watch
 2026-12-01,XLE,pass|mom|watch
-2026-10-06,XLB,pass|mom
-2026-10-07,XLB,mom
+2026-12-02,XLE,pass|mom|strong
+2026-12-03,XLE,pass|mom|watch
 2026-10-08,XLB,mom
 2026-10-09,XLB,pass|mom
 2026-10-12,XLB,pass|mom
@@ -399,8 +397,8 @@ date,yahoo,groups
 2026-11-27,XLB,pass|mom|strong
 2026-11-30,XLB,pass|mom|strong
 2026-12-01,XLB,pass|mom|strong|star
-2026-10-06,XLRE,mom
-2026-10-07,XLRE,mom
+2026-12-02,XLB,pass|mom|strong|star
+2026-12-03,XLB,pass|mom|strong|star
 2026-10-08,XLRE,mom
 2026-10-09,XLRE,pass|mom
 2026-10-12,XLRE,pass|mom
@@ -439,8 +437,8 @@ date,yahoo,groups
 2026-11-27,XLRE,pass|mom|strong
 2026-11-30,XLRE,pass|mom|strong
 2026-12-01,XLRE,pass|mom
-2026-10-06,XLU,pass|mom
-2026-10-07,XLU,pass|mom
+2026-12-02,XLRE,pass|mom|strong
+2026-12-03,XLRE,pass|mom|strong
 2026-10-08,XLU,pass|mom
 2026-10-09,XLU,pass|mom
 2026-10-12,XLU,pass|mom|star
@@ -479,3 +477,5 @@ date,yahoo,groups
 2026-11-27,XLU,pass|mom|strong
 2026-11-30,XLU,pass|mom|strong
 2026-12-01,XLU,pass|mom|strong
+2026-12-02,XLU,pass|mom|strong
+2026-12-03,XLU,pass|mom|strong
