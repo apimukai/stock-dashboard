@@ -5,3 +5,6 @@ date,yahoo,symbol,days,n_sup,mom_rank,best,price,score
 2026-12-03,XLB,XLB,1,1,191.0,False,52.2,4
 2026-12-03,XLI,XLI,3,3,256.0,False,172.3,6
 2026-12-03,XLU,XLU,1,1,346.0,False,44.65,4
+2026-12-04,XLB,XLB,2,1,180.0,False,52.59,4
+2026-12-04,XLP,XLP,1,1,212.0,False,92.62,4
+2026-12-04,XLRE,XLRE,1,2,269.0,False,44.36,4
