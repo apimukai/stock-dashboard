@@ -279,6 +279,28 @@ def monthly_shape(a, i):
     return "SW"
 
 
+MV45_ANGLE, MV45_VOL = 45, 1.5
+
+
+def mv45(a, i):
+    """สัญญาณ MV45 (แยกจากคะแนนกฎ): คืน (ผ่านไหม, มุมความชัน°)
+    1) MACD เหนือ 0  2) MACD ตัดเส้นสัญญาณขึ้นวันนี้  3) Higher High: High สูงสุด 10 วันล่าสุด > 10 วันก่อนหน้า
+    4) มุมเส้นแนวโน้มราคาปิด 10 วัน ≥ 45° บนกราฟสเกลมาตรฐาน (120 แท่ง กว้าง:สูง 2:1 -> 45° = ขึ้นวันละ ช่วงราคา 120 วัน / 60)
+    5) วอลุ่มวันนี้ > 1.5 เท่าของเฉลี่ย 29 วันก่อนหน้า"""
+    if i < 120:
+        return False, np.nan
+    c, h, l, v, m, sg = a["c"], a["h"], a["l"], a["v"], a["macd"], a["sig"]
+    y = c[i - 9:i + 1]
+    x = np.arange(10) - 4.5
+    slope = (x * (y - y.mean())).sum() / (x ** 2).sum()
+    unit = (np.nanmax(h[i - 119:i + 1]) - np.nanmin(l[i - 119:i + 1])) / 60
+    ang = float(np.degrees(np.arctan(slope / unit))) if unit > 0 else np.nan
+    ok = bool(m[i] > 0 and m[i] > sg[i] and m[i - 1] <= sg[i - 1]
+              and np.nanmax(h[i - 9:i + 1]) > np.nanmax(h[i - 19:i - 9])
+              and ang >= MV45_ANGLE and v[i] > MV45_VOL * max(np.nanmean(v[i - 29:i]), 1))
+    return ok, ang
+
+
 # ======================= รวมทุกชั้น =======================
 def evaluate(a, i) -> dict:
     box, lvl, star = box_level(a, i)
@@ -292,6 +314,7 @@ def evaluate(a, i) -> dict:
               and v[i] >= 1.8 * max(v[i - 20:i].mean(), 1))
     sm = smash(a, i)
     ms = monthly_shape(a, i)
+    m45, ang45 = mv45(a, i)
     sup, warn = [], []
     if bull:
         sup.append("▲ แท่งเทียนขาขึ้น")
@@ -325,7 +348,7 @@ def evaluate(a, i) -> dict:
     watch = (box == "RG" and bool(bull)) or (d == "V" and box != "EYE" and not (box == "X" and bull))
     c = a["c"][i]
     return dict(box=box, lvl=lvl, rsi_star=star, rsi=a["rsi"][i], dir=d, dir_tot=tot, dir_r2=r2,
-                bull=bull, bear=bear, macd_hh=hh, chan_days=cb, vratio=vratio, mv=mv, smash=sm, monthly=ms,
+                bull=bull, bear=bear, macd_hh=hh, chan_days=cb, vratio=vratio, mv=mv, mv45=m45, mv45_ang=ang45, smash=sm, monthly=ms,
                 sup=sup, warn=warn, score=score, verdict=verdict, spec=spec, purple=purple, white=spec >= 75,
                 watch=watch, near200=abs(c / a["e200"][i] - 1) < 0.02,
                 ema={n: a[f"e{n}"][i] for n in (10, 50, 100, 200)}, price=c,
@@ -604,8 +627,10 @@ def _read_cache(files: tuple):
     t["box"] = t["box"].fillna("-")
     t["box_tf"] = t["box_tf"].fillna("-")
     t["macd_hh"] = t["macd_hh"].where(t["macd_hh"].notna(), None)
-    for c in ("purple", "white", "watch", "near200", "rsi_star", "mv", "smash", "stale"):
-        t[c] = t[c].astype(str).str.lower().eq("true")
+    for c in ("purple", "white", "watch", "near200", "rsi_star", "mv", "mv45", "smash", "stale"):
+        t[c] = t[c].astype(str).str.lower().eq("true") if c in t else False
+    if "mv45_ang" not in t:
+        t["mv45_ang"] = np.nan
     hh = pd.read_csv(files[1][0])
     days = pd.to_datetime(hh.loc[hh["yahoo"] == "__day__", "date"])
     hh = hh[hh["yahoo"] != "__day__"]
@@ -1029,6 +1054,9 @@ def _detail(t: pd.DataFrame, px: dict, sym: str, asof=None):
         if r["mv"]:
             items.append("MV: MACD ตัดขึ้นวันนี้ + วอลุ่ม ≥ 1.8 เท่า (ต้นฉบับระบุว่ายังไม่ทดสอบย้อนหลัง)")
         st.markdown("\n".join(f"- {x}" for x in items) or "- ไม่มี")
+        if r.get("mv45"):
+            st.markdown(f"- 📐 **MV45** (สัญญาณแยก ไม่นับคะแนน): MACD เหนือ 0 ตัดขึ้น + Higher High + "
+                        f"มุม {r['mv45_ang']:.0f}° + วอลุ่ม > 1.5 เท่าของเฉลี่ย 29 วัน")
     with s2:
         st.markdown("**สัญญาณเตือน**")
         items = []
@@ -1064,6 +1092,7 @@ HL_CSS = """
 [class*="st-key-hl_purple_"] button{background:rgba(123,44,191,.12);border-color:rgba(123,44,191,.6)}
 [class*="st-key-hl_star_"] button{background:rgba(42,120,214,.12);border-color:rgba(42,120,214,.55)}
 [class*="st-key-hl_mom_"] button{background:rgba(230,85,13,.12);border-color:rgba(230,85,13,.6)}
+[class*="st-key-hl_mv45_"] button{background:rgba(0,150,160,.12);border-color:rgba(0,150,160,.6)}
 [class*="st-key-hl_pass_"] button{background:rgba(27,120,55,.22);border-color:rgba(27,120,55,.9);font-weight:600}
 </style>
 """
@@ -1088,6 +1117,11 @@ PASS_GROUP = ("pass", "✅ ผ่านเกณฑ์: โมเมนตัม
               "สูตรที่ทดสอบย้อนหลังได้ Sharpe ดีที่สุด (SET100 1.07 เมื่อรวมตัวกรองตลาด · S&P 500 1.12) · ตัวเลข = ผลตอบแทน 12 เดือน",
               lambda t: (t["mom_rank"] <= 20) & (t["box"] != "X"))
 ALL_GROUPS = [PASS_GROUP, MOM_GROUP] + HL_GROUPS
+MV45_GROUP = ("mv45", "📐 MV45: MACD ตัดขึ้นเหนือ 0 + ขึ้นชัน ≥ 45° + วอลุ่ม",
+              "MACD เหนือ 0 ตัดเส้นสัญญาณขึ้นวันนี้ · ยัง Higher High · มุมแนวโน้ม 10 วัน ≥ 45° · วอลุ่ม > 1.5 เท่าของเฉลี่ย 29 วัน · "
+              "backtest SET100 (ซื้อราคาปิด) ชนะตลาดเฉลี่ย +2.8% ใน 60 วัน แต่ช่วง 5 วันแรกยังไม่ได้ผล · S&P 500 ไม่ได้ผล · "
+              "ตัวเลข = มุม · ไม่นับในคะแนนกฎ",
+              lambda t: t["mv45"].astype(bool))
 NEWBUY_MAX = 3  # กรอบสัญญาณซื้อใหม่: ขึ้นสัญญาณ "ซื้อ" ต่อเนื่องมาไม่เกินกี่วันทำการ
 NEWBUY_GROUP = ("buy", f"🟢 สัญญาณซื้อใหม่ (ไม่เกิน {NEWBUY_MAX} วัน)",
                 "ผลอ่านเพิ่งเปลี่ยนเป็น \"ซื้อ\" (จุดเขียวบนกราฟ) · ✅ = มีสัญญาณหนุน ≥ 2 ข้อ และโมเมนตัม 12 เดือนอยู่ 20% บนสุด "
@@ -1129,7 +1163,7 @@ def _highlights(t: pd.DataFrame, p: str, groups, members: dict = None, title: st
     members = {กลุ่ม: set(yahoo)} จากบันทึกรายวัน (ถ้ามี) แทนการคำนวณกฎใหม่
     คอลัมน์ stk_<กลุ่ม> = จำนวนวันที่ติดกลุ่มต่อเนื่อง · dropped = หุ้นที่เมื่อวานอยู่ในกลุ่มแต่วันนี้หลุด"""
     if members is not None:
-        groups = [(k, ttl, d, rule if k == "buy" else (lambda t, k=k: t["yahoo"].isin(members.get(k, set()))))
+        groups = [(k, ttl, d, rule if k in ("buy", "mv45") else (lambda t, k=k: t["yahoo"].isin(members.get(k, set()))))
                   for k, ttl, d, rule in groups]
     st.markdown(HL_CSS, unsafe_allow_html=True)
     st.markdown(f"#### {title} <span style='font-size:.8rem;color:gray;font-weight:400'>"
@@ -1142,7 +1176,8 @@ def _highlights(t: pd.DataFrame, p: str, groups, members: dict = None, title: st
         if key == "buy":
             g = g.assign(_best=g["best_buy"]).sort_values(["_best", "stk_buy", "score"], ascending=[False, True, False])
         else:
-            g = g.sort_values("mom_rank") if key in ("mom", "pass") else g.sort_values(["score", "spec"], ascending=False)
+            g = (g.sort_values("mom_rank") if key in ("mom", "pass") else g.sort_values("mv45_ang", ascending=False)
+                 if key == "mv45" else g.sort_values(["score", "spec"], ascending=False))
         with cols[n % 2].container(border=True):
             st.markdown(f"**{title}** · {len(g)} ตัว")
             st.caption(desc)
@@ -1162,6 +1197,8 @@ def _highlights(t: pd.DataFrame, p: str, groups, members: dict = None, title: st
                         lab = (f"{'✅ ' if r['best_buy'] else ''}{tag}{r['symbol']} · {int(n)}ว · หนุน {len(r['sup'])}")
                     elif key in ("mom", "pass"):
                         lab = f"{tag}{r['symbol']} {r['mom']:+.0%}{days}"
+                    elif key == "mv45":
+                        lab = f"{r['symbol']} {r['mv45_ang']:.0f}°" + (" 🟢" if r["verdict"] == "ซื้อ" else "")
                     else:
                         lab = f"{tag}{r['symbol']} {r['score']:+d}{days}" + (" 🟢" if r["verdict"] == "ซื้อ" else "")
                     if st.button(lab, key=f"{p}_hlb_{key}_{r['symbol']}",
@@ -1231,7 +1268,7 @@ def _picker_table(df: pd.DataFrame, key: str, p: str, **kw):
         st.rerun()
 
 
-FILTERS = ["ทั้งหมด", "✅ ผ่านเกณฑ์ (โมเมนตัม + ไม่ ✕)", "🆕 เพิ่งเข้ากลุ่มเด่น (ไม่เกิน 3 วัน)", "🟢 สัญญาณซื้อใหม่ (ไม่เกิน 3 วัน)", "🚀 Top 20 โมเมนตัม", "💪 หุ้นแข็งแกร่ง", "🌱 หุ้นน่าติดตาม (กำลังฟื้น)", "◆ กรอบม่วง",
+FILTERS = ["ทั้งหมด", "✅ ผ่านเกณฑ์ (โมเมนตัม + ไม่ ✕)", "🆕 เพิ่งเข้ากลุ่มเด่น (ไม่เกิน 3 วัน)", "🟢 สัญญาณซื้อใหม่ (ไม่เกิน 3 วัน)", "📐 MV45", "🚀 Top 20 โมเมนตัม", "💪 หุ้นแข็งแกร่ง", "🌱 หุ้นน่าติดตาม (กำลังฟื้น)", "◆ กรอบม่วง",
            "★ หุ้นน่าจับตา", "ซื้อ / ถือ", "บวกวันนี้", "ลบวันนี้"]
 SORTS = ["คำแนะนำการลงทุน (กล่องสี)", "สถานะทางเทคนิค (คะแนนกฎ มาก→น้อย)", "ทิศทาง (▲ ก่อน)", "Spectrum (มาก→น้อย)",
          "โมเมนตัม 12 เดือน (มาก→น้อย)"]
@@ -1409,7 +1446,7 @@ def render_signals_tab(universe: pd.DataFrame, clickable_table=None, market: str
     t["stk_buy"] = t["yahoo"].map(bs).fillna(0).astype(int)
     nmom = t["mom_n"].max() if "mom_n" in t else t["mom_rank"].max()
     t["best_buy"] = (t["sup"].map(len) >= 2) & (t["mom_rank"] <= max(1, round(nmom * 0.2)))
-    groups = [NEWBUY_GROUP] + ALL_GROUPS
+    groups = [NEWBUY_GROUP, MV45_GROUP] + ALL_GROUPS
     _highlights(t, p, groups, members,
                 "⭐ หุ้นเด่นวันนี้" if asof is None else f"⭐ หุ้นเด่น ณ {day:%d %b %Y}", dropped, cap)
 
@@ -1469,6 +1506,8 @@ def render_signals_tab(universe: pd.DataFrame, clickable_table=None, market: str
             v = v[(v["mom_rank"] <= 20) & (v["box"] != "X")]
         elif flt.startswith("🟢"):
             v = v[(v["verdict"] == "ซื้อ") & v["stk_buy"].between(1, NEWBUY_MAX)]
+        elif flt.startswith("📐"):
+            v = v[v["mv45"].astype(bool)]
         elif flt.startswith("🆕"):
             s = v[[f"stk_{k}" for k in GKEYS]]
             v = v[((s >= 1) & (s <= 3)).any(axis=1)]
@@ -1498,7 +1537,8 @@ def render_signals_tab(universe: pd.DataFrame, clickable_table=None, market: str
             "ผลอ่าน": v["verdict"].map(VERDICT_ICON),
             "Spectrum": v["spec"],
             "พิเศษ": (((v["mom_rank"] <= 20) & (v["box"] != "X")).map(lambda x: "✅ " if x else "")
-                      + v["mom_rank"].map(lambda x: "🚀 " if x <= 20 else "") + v["purple"].map(lambda x: "◆ " if x else "")
+                      + v["mom_rank"].map(lambda x: "🚀 " if x <= 20 else "") + v["mv45"].map(lambda x: "📐 " if x else "")
+                      + v["purple"].map(lambda x: "◆ " if x else "")
                       + v["white"].map(lambda x: "▣ " if x else "") + v["watch"].map(lambda x: "★" if x else "")),
             "ติดกลุ่มต่อเนื่อง": [" ".join(("🆕" if r[f"stk_{k}"] == 1 else "") + f"{GROUP_SHORT[k]}{r[f'stk_{k}']}ว"
                                            for k in GKEYS if r[f"stk_{k}"] > 0) for _, r in v.iterrows()],
@@ -1514,7 +1554,7 @@ def render_signals_tab(universe: pd.DataFrame, clickable_table=None, market: str
         })
         st.caption("คลิกแถวเพื่อดูเหตุผลและกราฟในช่อง 🔍 เหตุผลรายตัวด้านบน · "
                    + ("★ หลังชื่อ = SET50 · " if market == "TH" else "")
-                   + "⚠️ = ราคาห่าง EMA200 ไม่ถึง 2% · พิเศษ: 🚀 Top 20 โมเมนตัม · ◆ กรอบม่วง · ▣ Spectrum ≥ +75 · ★ หุ้นน่าจับตา")
+                   + "⚠️ = ราคาห่าง EMA200 ไม่ถึง 2% · พิเศษ: 🚀 Top 20 โมเมนตัม · 📐 MV45 · ◆ กรอบม่วง · ▣ Spectrum ≥ +75 · ★ หุ้นน่าจับตา")
 
     with tab_b:
         st.caption("แต่ละแถว = กลุ่มอุตสาหกรรม เรียงจากคะแนนเฉลี่ยถ่วง market cap สูงสุด (ตัวเลขท้ายแถว) · "
@@ -1547,6 +1587,8 @@ def render_signals_tab(universe: pd.DataFrame, clickable_table=None, market: str
                 st.caption("ช่วงปี = ชนะตลาด 3 เดือนเฉลี่ยในช่วงนั้น · ⚠️ ข้อมูลเพื่อการศึกษา ไม่ใช่คำแนะนำซื้อขาย")
         with st.expander("📘 กติกาทั้ง 4 ชั้น และจุดที่ตีความเพิ่ม"):
             st.markdown(RULES_MD)
+        with st.expander("📐 สัญญาณ MV45: นิยามและผลทดสอบย้อนหลัง"):
+            st.markdown(MV45_MD)
 
 
 # ผล backtest S&P 500 (รันออฟไลน์ด้วย evaluate() ชุดเดียวกัน · หุ้นในดัชนีปัจจุบัน 498 ตัว · ประเมินทุกสิ้นเดือน ม.ค. 2014 – ต.ค. 2026)
@@ -1581,6 +1623,28 @@ BT_US = """
   ข้อมูลเพื่อการศึกษา ไม่ใช่คำแนะนำการลงทุน
 """
 
+
+MV45_MD = """
+**นิยาม** (ทุกข้อต้องผ่านในวันเดียวกัน · คำนวณจากราคาจริงไม่ปรับปันผล)
+1. MACD(12,26) อยู่เหนือ 0
+2. MACD ตัดเส้นสัญญาณ (9) ขึ้นวันนี้
+3. ยังเป็น Higher High: High สูงสุดของ 10 วันล่าสุด สูงกว่า High สูงสุดของ 10 วันก่อนหน้านั้น
+4. ขึ้นชัน ≥ 45°: มุมของเส้นแนวโน้มราคาปิด 10 วัน บนกราฟสเกลมาตรฐาน (แสดง 120 แท่ง กว้าง:สูง = 2:1)
+   คือราคาขึ้นวันละ ≥ (High สูงสุด − Low ต่ำสุด ของ 120 วัน) ÷ 60 · มุมบนจอจริงขึ้นกับการซูม จึงต้องใช้สเกลตายตัว
+5. วอลุ่มวันนี้ > 1.5 เท่าของค่าเฉลี่ย 29 วันก่อนหน้า
+
+**ผลทดสอบย้อนหลัง** (ซื้อที่ราคาปิดวันสัญญาณ · ปี 2015–2026 · ชนะตลาด = ผลหุ้น − ค่าเฉลี่ยทุกหุ้นในชุด · ยังไม่หักค่าซื้อขาย)
+
+| | สัญญาณ/ปี | 5 วัน | 20 วัน | 60 วัน |
+|---|---|---|---|---|
+| SET100: MV เดิม (ตัดขึ้น + วอลุ่ม 1.8 เท่า) | 190 | +0.06% | +0.20% | +0.47% |
+| SET100: ข้อ 1–4 | 36 | −0.11% | +0.50% | +2.10% |
+| **SET100: MV45 ครบ 5 ข้อ** | 23 | −0.06% | +0.61% | **+2.76%** |
+| S&P 500: MV45 ครบ 5 ข้อ | 77 | −0.19% | −0.22% | −0.30% |
+
+- ใช้ได้กับหุ้นไทยเมื่อถือ 1–3 เดือน · ช่วง 5 วันแรกยังไม่ได้ผล · โอกาสชนะราว 50% กำไรมาจากตัวที่วิ่งแรงบางตัว ควรมีกฎออก (เช่น X7)
+- หุ้น S&P 500 ไม่ได้ผลทุกแบบที่ทดสอบ · ใช้รายชื่อหุ้นในดัชนีปัจจุบัน (มีอคติผู้รอด) · ข้อมูลเพื่อการศึกษา ไม่ใช่คำแนะนำซื้อขาย
+"""
 
 RULES_MD = """
 **ชั้น 1 กล่องสี (EMA 10/50/200 + RSI★)** · RSI★ = RSI(14) > 50 และลดลงไม่เกิน 5% จากเมื่อวาน
