@@ -80,6 +80,9 @@ def main():
             h = S.membership_history(syms, market, asof, 60 if market == "TH" else 40)
             S.save_cache(t, h, market)
             print(f"{S.LOG_KEY[market]}: บันทึกผลคำนวณล่วงหน้า {len(t)} หุ้น · ประวัติ {h['date'].nunique()} วัน")
+            if market in S.SNAP_MARKETS:  # สำเนาราคาย้อนหลังให้กราฟรายตัวเปิดเร็ว (files/price_cache)
+                np_ = S.save_price_snapshot(S.load_prices(syms, S.period_of(market)), market)
+                print(f"{S.LOG_KEY[market]}: บันทึกสำเนาราคา {np_} หุ้น")
             ok += 1
         except Exception as e:  # ตลาดหนึ่งพังไม่ให้กระทบอีกตลาด
             print(f"{S.LOG_KEY[market]}: ผิดพลาด {type(e).__name__}: {e}")

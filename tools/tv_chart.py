@@ -47,7 +47,7 @@ def signal_events(sym: str, start=None, end=None, n_max: int = 800) -> pd.DataFr
         return x.tz_convert("Asia/Bangkok").tz_localize(None) if x.tz is not None else x
     start = naive(start) if start is not None else None
     end = naive(end) if end is not None else None
-    px = S.load_prices((sym,), "5y")
+    px = S.load_one(sym, "5y")  # ใช้สำเนาราคาจาก GitHub ถ้ามี (เร็วกว่าดึง Yahoo 5 ปี)
     if sym not in px:
         return pd.DataFrame(columns=["date", "key"])
     df = px[sym]

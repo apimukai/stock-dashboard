@@ -482,6 +482,78 @@ def _clear_prices():
 load_prices.clear = _clear_prices
 
 
+# ======================= สำเนาราคาย้อนหลัง (files/price_cache) ให้กราฟหุ้นรายตัวเปิดเร็ว =======================
+# GitHub Actions บันทึกทุกวันทำการ (ราว 3 ปีล่าสุดต่อหุ้น) · หน้าเว็บอ่านไฟล์แทนการดึงประวัติยาวจาก Yahoo
+# แล้วต่อด้วยราคา 5 วันล่าสุดที่ยังดึงสดจาก Yahoo เหมือนเดิม (ดึงใหม่ทุก 1 ชม.)
+PRICE_DIR = os.path.join(FILES, "price_cache")
+SNAP_BARS = 760          # ต้องพอสำหรับกราฟ 400 แท่ง + ตัวชี้วัด 262 แท่งก่อนหน้า (ปักสัญญาณบนกราฟ)
+SNAP_MARKETS = ("TH", "SEC", "MY")  # S&P 500 ไฟล์ใหญ่เกินไป (~500 หุ้น) -> ยังดึงสดเหมือนเดิม
+SNAP_MAX_AGE_DAYS = 7    # ไฟล์เก่ากว่านี้ (Actions ล้มหลายวัน) จะดึงสดแทน
+SNAP_COLS = ["Open", "High", "Low", "Close", "Adj Close", "Volume"]
+
+
+def save_price_snapshot(px: dict, market: str) -> int:
+    os.makedirs(PRICE_DIR, exist_ok=True)
+    parts = []
+    for s in sorted(px):
+        x = px[s][[c for c in SNAP_COLS if c in px[s].columns]].iloc[-SNAP_BARS:].copy()
+        x.insert(0, "yahoo", s)
+        parts.append(x)
+    if not parts:
+        return 0
+    df = pd.concat(parts)
+    df.index.name = "date"
+    df = df.reset_index()
+    df["date"] = pd.to_datetime(df["date"]).dt.strftime("%Y-%m-%d")
+    for c in SNAP_COLS[:5]:
+        if c in df:
+            df[c] = df[c].astype(float).round(4)
+    if "Volume" in df:
+        df["Volume"] = df["Volume"].fillna(0).round().astype("int64")
+    df.to_csv(os.path.join(PRICE_DIR, f"{LOG_KEY[market]}_prices.csv"), index=False, encoding="utf-8")
+    return len(parts)
+
+
+def _snap_files() -> tuple:
+    ps = [os.path.join(PRICE_DIR, f"{LOG_KEY[m]}_prices.csv") for m in SNAP_MARKETS]
+    return tuple((p, os.path.getmtime(p)) for p in ps if os.path.exists(p))
+
+
+@st.cache_data(show_spinner=False)
+def _read_snap(files: tuple) -> dict:
+    out = {}
+    for p, _ in files:
+        try:
+            df = pd.read_csv(p, parse_dates=["date"])
+        except Exception:
+            continue
+        if not len(df) or (pd.Timestamp.now() - df["date"].max()).days > SNAP_MAX_AGE_DAYS:
+            continue
+        for s, g in df.groupby("yahoo", sort=False):
+            out.setdefault(s, g.drop(columns="yahoo").set_index("date").rename_axis(None))
+    return out
+
+
+def load_one(sym: str, period: str = "10y") -> dict:
+    """ราคาหุ้นตัวเดียวสำหรับกราฟรายตัว: ประวัติจาก files/price_cache (ถ้ามี) + 5 วันล่าสุดสดจาก Yahoo
+    ไม่มีในไฟล์ -> ดึงสดทั้งหมดเหมือนเดิม (load_prices)"""
+    try:
+        base = _read_snap(_snap_files()).get(sym)
+    except Exception:
+        base = None
+    if base is None or len(base) < 262:
+        return load_prices((sym,), period)
+    try:
+        rec, _ = _prices_recent((sym,))
+        r = rec.get(sym)
+    except Exception:
+        r = None
+    x = base
+    if r is not None and len(r):
+        x = pd.concat([base[base.index < r.index[0]], r[base.columns.intersection(r.columns)]])
+    return {sym: x}
+
+
 # ตลาดเปิดอยู่ไหม (ใช้เลือกโหมดระหว่างวันเป็นค่าเริ่มต้น)
 MARKET_HOURS = {"TH": ("Asia/Bangkok", (10, 0), (16, 40)), "US": ("America/New_York", (9, 30), (16, 0)),
                 "SEC": ("America/New_York", (9, 30), (16, 0)), "MY": ("America/New_York", (9, 30), (16, 0))}
@@ -1488,7 +1560,7 @@ def render_signals_tab(universe: pd.DataFrame, clickable_table=None, market: str
         if pd.notna(r0["mom"]):
             st.caption(f"🚀 โมเมนตัม 12 เดือน: {r0['mom']:+.1%} · อันดับ {int(r0['mom_rank'])} จาก {int(t['mom_rank'].max())}")
         # ใช้ผลคำนวณล่วงหน้า -> ดึงราคาเฉพาะหุ้นตัวที่เลือก (ไม่ต้องโหลดทั้งตลาด)
-        _detail(t, load_prices((sym,) if from_cache else syms, period_of(market)), sym, asof)
+        _detail(t, load_one(sym, period_of(market)) if from_cache else load_prices(syms, period_of(market)), sym, asof)
         if len(h):
             _streak_panel(h, sym, cap)
         _log_history(log, sym)

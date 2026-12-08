@@ -73,7 +73,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add files/*.csv files/signal_log/*.csv files/signal_cache/*.csv files/signal_cache/updated_at.txt files/daily_report/*.json files/fundamentals/*.json
+          git add files/*.csv files/signal_log/*.csv files/signal_cache/*.csv files/signal_cache/updated_at.txt files/price_cache/*.csv files/daily_report/*.json files/fundamentals/*.json
           if git diff --staged --quiet; then
             echo "No data changes"
           else
