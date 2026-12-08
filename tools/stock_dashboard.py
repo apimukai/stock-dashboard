@@ -582,7 +582,8 @@ def overview_tab():
 
 
 with tab3:
-    overview_tab()
+    if getattr(tab3, "open", True):  # วาดเฉพาะตอนเปิดแท็บนี้ (คลิกหุ้นที่แท็บอื่นจะได้ไม่ต้องวาดใหม่)
+        overview_tab()
 
 # ---------------- สัญญาณเทคนิค (SET100 · S&P 500 ในแท็บเดียว เลือกตลาดด้านใน) ----------------
 with tab_sig:
@@ -617,113 +618,116 @@ with tab_alloc:
 
 # ---------------- Fundamentals ----------------
 with tab_fund:
-    sym = sym_selector("fund_sym")
-    wrow = world[world["yahoo"] == sym]
-    if len(wrow) and isinstance(wrow.iloc[0]["etf"], str):
-        # ดัชนี (หรือ ETF ประเทศ) ในชุดดัชนีทั่วโลก -> ข้อมูลพื้นฐานระดับดัชนี
-        wl = get_world()
-        lvl = wl.loc[wl["yahoo"] == sym, "ราคา"]
-        render_index_fundamentals(wrow.iloc[0], float(lvl.iloc[0]) if len(lvl) and pd.notna(lvl.iloc[0]) else None)
-    elif render_header(sym, names.get(sym, "")):
-        f1, f2, f3 = st.tabs(["📋 ตัวชี้วัดพื้นฐาน", "🎯 นักวิเคราะห์ & ประมาณการ", "🧾 งบการเงิน & ปันผล"])
-        with f1:
-            render_metrics(sym)
-        with f2:
-            render_analyst(sym)
-        with f3:
-            render_financials(sym)
-    elif info_failed(sym):
-        st.warning("⏳ ดึงข้อมูลพื้นฐานจาก Yahoo Finance ไม่ได้ชั่วคราว (Yahoo จำกัดจำนวนครั้งที่เรียกข้อมูล "
-                   "ซึ่งเกิดบ่อยบนเซิร์ฟเวอร์ฟรีที่ใช้ร่วมกับแอปอื่น) · รอ 1–2 นาทีแล้วเลือกหุ้นใหม่ "
-                   "หรือกดปุ่ม 🔄 ดึงข้อมูลใหม่ตอนนี้ ที่แถบซ้าย · ระบบไม่เก็บผลว่างไว้ จึงลองใหม่ได้ทันที")
-    else:
-        st.info("สินทรัพย์นี้ไม่ใช่หุ้นรายตัว (เช่น ดัชนี/สินค้าโภคภัณฑ์/ค่าเงิน/คริปโต) จึงไม่มีข้อมูลพื้นฐาน "
-                "ดูกราฟได้ที่แท็บ 📈 กราฟราคา")
+    if getattr(tab_fund, "open", True):  # วาดเฉพาะตอนเปิดแท็บนี้ (คลิกหุ้นที่แท็บอื่นจะได้ไม่ต้องวาดใหม่)
+        sym = sym_selector("fund_sym")
+        wrow = world[world["yahoo"] == sym]
+        if len(wrow) and isinstance(wrow.iloc[0]["etf"], str):
+            # ดัชนี (หรือ ETF ประเทศ) ในชุดดัชนีทั่วโลก -> ข้อมูลพื้นฐานระดับดัชนี
+            wl = get_world()
+            lvl = wl.loc[wl["yahoo"] == sym, "ราคา"]
+            render_index_fundamentals(wrow.iloc[0], float(lvl.iloc[0]) if len(lvl) and pd.notna(lvl.iloc[0]) else None)
+        elif render_header(sym, names.get(sym, "")):
+            f1, f2, f3 = st.tabs(["📋 ตัวชี้วัดพื้นฐาน", "🎯 นักวิเคราะห์ & ประมาณการ", "🧾 งบการเงิน & ปันผล"])
+            with f1:
+                render_metrics(sym)
+            with f2:
+                render_analyst(sym)
+            with f3:
+                render_financials(sym)
+        elif info_failed(sym):
+            st.warning("⏳ ดึงข้อมูลพื้นฐานจาก Yahoo Finance ไม่ได้ชั่วคราว (Yahoo จำกัดจำนวนครั้งที่เรียกข้อมูล "
+                       "ซึ่งเกิดบ่อยบนเซิร์ฟเวอร์ฟรีที่ใช้ร่วมกับแอปอื่น) · รอ 1–2 นาทีแล้วเลือกหุ้นใหม่ "
+                       "หรือกดปุ่ม 🔄 ดึงข้อมูลใหม่ตอนนี้ ที่แถบซ้าย · ระบบไม่เก็บผลว่างไว้ จึงลองใหม่ได้ทันที")
+        else:
+            st.info("สินทรัพย์นี้ไม่ใช่หุ้นรายตัว (เช่น ดัชนี/สินค้าโภคภัณฑ์/ค่าเงิน/คริปโต) จึงไม่มีข้อมูลพื้นฐาน "
+                    "ดูกราฟได้ที่แท็บ 📈 กราฟราคา")
 
 # ---------------- Price chart ----------------
 with tab1:
-    sym = sym_selector("chart_sym")
-    render_header(sym, names.get(sym, ""), chips_on=False)
-    st.markdown(f"#### 📈 กราฟราคา ({period_label})")
-    df = get_history(sym, period, interval)
-    if df.empty:
-        st.warning(f"ไม่พบข้อมูล {sym} สำหรับช่วง {period_label}")
-    else:
-        close_only = bool((df["Volume"] == 0).all() and (df["Open"] == df["Close"]).all())
-        daily = interval in ("1d", "1wk", "1mo")
-        view = st.segmented_control("มุมมองกราฟ", ["⚡ กราฟเร็ว + สัญญาณ", "📊 TradingView เต็มรูปแบบ"],
-                                    default="⚡ กราฟเร็ว + สัญญาณ", key="chart_view")
-        if view == "📊 TradingView เต็มรูปแบบ":
-            tv_widget(sym, interval={"1m": "1", "5m": "5", "30m": "30", "1d": "D", "1wk": "W", "1mo": "M"}.get(interval, "D"))
-            st.caption(f"กราฟและข้อมูลของ TradingView ({tv_symbol(sym)}) · วาดเส้นเทรนด์/Fibonacci และเพิ่มอินดิเคเตอร์ได้จากแถบเครื่องมือ · "
-                       "เส้นที่วาดจะไม่ถูกบันทึกเมื่อเปิดใหม่ · หุ้นไทยอาจเป็นราคาหน่วงเวลา")
+    if getattr(tab1, "open", True):  # วาดเฉพาะตอนเปิดแท็บนี้ (คลิกหุ้นที่แท็บอื่นจะได้ไม่ต้องวาดใหม่)
+        sym = sym_selector("chart_sym")
+        render_header(sym, names.get(sym, ""), chips_on=False)
+        st.markdown(f"#### 📈 กราฟราคา ({period_label})")
+        df = get_history(sym, period, interval)
+        if df.empty:
+            st.warning(f"ไม่พบข้อมูล {sym} สำหรับช่วง {period_label}")
         else:
-            o1, o2, o3 = st.columns([1, 1, 3])
-            if close_only:
-                chart_type = "เส้น"
-                o1.caption("ข้อมูลนี้มีแค่ราคาปิด จึงแสดงเป็นกราฟเส้น")
+            close_only = bool((df["Volume"] == 0).all() and (df["Open"] == df["Close"]).all())
+            daily = interval in ("1d", "1wk", "1mo")
+            view = st.segmented_control("มุมมองกราฟ", ["⚡ กราฟเร็ว + สัญญาณ", "📊 TradingView เต็มรูปแบบ"],
+                                        default="⚡ กราฟเร็ว + สัญญาณ", key="chart_view")
+            if view == "📊 TradingView เต็มรูปแบบ":
+                tv_widget(sym, interval={"1m": "1", "5m": "5", "30m": "30", "1d": "D", "1wk": "W", "1mo": "M"}.get(interval, "D"))
+                st.caption(f"กราฟและข้อมูลของ TradingView ({tv_symbol(sym)}) · วาดเส้นเทรนด์/Fibonacci และเพิ่มอินดิเคเตอร์ได้จากแถบเครื่องมือ · "
+                           "เส้นที่วาดจะไม่ถูกบันทึกเมื่อเปิดใหม่ · หุ้นไทยอาจเป็นราคาหน่วงเวลา")
             else:
-                chart_type = o1.radio("รูปแบบกราฟ", ["แท่งเทียน", "เส้น"], horizontal=True)
-            ma_kind = o2.radio("เส้นค่าเฉลี่ย", ["SMA", "EMA"], horizontal=True, key="chart_ma_kind",
-                               help="จำนวนวันเลือกได้ที่แถบซ้าย (เส้นค่าเฉลี่ย MA)")
-            keys = []
-            if interval == "1d":
-                keys = o3.multiselect("ปักสัญญาณบนกราฟ (กฎชุดเดียวกับแท็บสัญญาณเทคนิค)", list(MARKERS),
-                                      default=DEFAULT_MARKERS, format_func=lambda k: MARKERS[k][0], key="chart_marks")
-            else:
-                o3.caption("ปักสัญญาณได้เฉพาะกราฟรายวัน (เลือกช่วงเวลา 3 เดือนขึ้นไปที่แถบซ้าย)")
-            events = None
-            if keys:
-                with st.spinner("กำลังคำนวณสัญญาณย้อนหลัง ..."):
-                    events = signal_events(sym, start=df.index[0])
-            xl, xm = [], []
-            if interval == "1d":  # จุดขาย X7 จากวันที่ซื้อ (ค่าเริ่มต้น = สัญญาณซื้อ/A ล่าสุดบนกราฟ)
-                last_buy = None
-                if events is not None and len(events):
-                    b = events[events["key"].isin(["buy", "A"])]
-                    last_buy = b["date"].max() if len(b) else None
-                xl, xm = x7_panel(df, f"chart_{sym}", last_buy)
-            lw_chart(df, ma=show_ma if daily else (), ma_kind=ma_kind, events=events, keys=keys, height=580,
-                     intraday=not daily, line=chart_type == "เส้น", extra_lines=xl, extra_marks=xm,
-                     visible_bars=260 if daily and len(df) > 300 else 0)
-            st.caption("ซูมด้วยล้อเมาส์ · ลากเพื่อเลื่อน · ดับเบิลคลิกแกนราคาเพื่อรีเซ็ต · ตัวอักษรบนกราฟ = วันแรกที่เกิดสัญญาณ "
-                       "(💪 เข้ากลุ่มแข็งแกร่ง · ซื้อ/ขาย = ผลอ่านเปลี่ยน · A/C = สูตรที่ทดสอบย้อนหลังแล้วชนะตลาดใน 20 วัน) · "
-                       "ไม่ใช่คำแนะนำซื้อขาย")
+                o1, o2, o3 = st.columns([1, 1, 3])
+                if close_only:
+                    chart_type = "เส้น"
+                    o1.caption("ข้อมูลนี้มีแค่ราคาปิด จึงแสดงเป็นกราฟเส้น")
+                else:
+                    chart_type = o1.radio("รูปแบบกราฟ", ["แท่งเทียน", "เส้น"], horizontal=True)
+                ma_kind = o2.radio("เส้นค่าเฉลี่ย", ["SMA", "EMA"], horizontal=True, key="chart_ma_kind",
+                                   help="จำนวนวันเลือกได้ที่แถบซ้าย (เส้นค่าเฉลี่ย MA)")
+                keys = []
+                if interval == "1d":
+                    keys = o3.multiselect("ปักสัญญาณบนกราฟ (กฎชุดเดียวกับแท็บสัญญาณเทคนิค)", list(MARKERS),
+                                          default=DEFAULT_MARKERS, format_func=lambda k: MARKERS[k][0], key="chart_marks")
+                else:
+                    o3.caption("ปักสัญญาณได้เฉพาะกราฟรายวัน (เลือกช่วงเวลา 3 เดือนขึ้นไปที่แถบซ้าย)")
+                events = None
+                if keys:
+                    with st.spinner("กำลังคำนวณสัญญาณย้อนหลัง ..."):
+                        events = signal_events(sym, start=df.index[0])
+                xl, xm = [], []
+                if interval == "1d":  # จุดขาย X7 จากวันที่ซื้อ (ค่าเริ่มต้น = สัญญาณซื้อ/A ล่าสุดบนกราฟ)
+                    last_buy = None
+                    if events is not None and len(events):
+                        b = events[events["key"].isin(["buy", "A"])]
+                        last_buy = b["date"].max() if len(b) else None
+                    xl, xm = x7_panel(df, f"chart_{sym}", last_buy)
+                lw_chart(df, ma=show_ma if daily else (), ma_kind=ma_kind, events=events, keys=keys, height=580,
+                         intraday=not daily, line=chart_type == "เส้น", extra_lines=xl, extra_marks=xm,
+                         visible_bars=260 if daily and len(df) > 300 else 0)
+                st.caption("ซูมด้วยล้อเมาส์ · ลากเพื่อเลื่อน · ดับเบิลคลิกแกนราคาเพื่อรีเซ็ต · ตัวอักษรบนกราฟ = วันแรกที่เกิดสัญญาณ "
+                           "(💪 เข้ากลุ่มแข็งแกร่ง · ซื้อ/ขาย = ผลอ่านเปลี่ยน · A/C = สูตรที่ทดสอบย้อนหลังแล้วชนะตลาดใน 20 วัน) · "
+                           "ไม่ใช่คำแนะนำซื้อขาย")
 
-        first, last = df["Close"].iloc[0], df["Close"].iloc[-1]
-        c1, c2, c3, c4 = st.columns(4)
-        c1.metric("ผลตอบแทนช่วงนี้", f"{(last / first - 1) * 100:+.2f}%")
-        c2.metric("สูงสุด", fmt(df["High"].max()))
-        c3.metric("ต่ำสุด", fmt(df["Low"].min()))
-        ret = df["Close"].pct_change().dropna()
-        ann = {"1d": 252, "1wk": 52, "1mo": 12}.get(interval)
-        c4.metric("ความผันผวนต่อปี", f"{ret.std() * (ann ** 0.5) * 100:.1f}%" if ann and len(ret) > 2 else "-")
+            first, last = df["Close"].iloc[0], df["Close"].iloc[-1]
+            c1, c2, c3, c4 = st.columns(4)
+            c1.metric("ผลตอบแทนช่วงนี้", f"{(last / first - 1) * 100:+.2f}%")
+            c2.metric("สูงสุด", fmt(df["High"].max()))
+            c3.metric("ต่ำสุด", fmt(df["Low"].min()))
+            ret = df["Close"].pct_change().dropna()
+            ann = {"1d": 252, "1wk": 52, "1mo": 12}.get(interval)
+            c4.metric("ความผันผวนต่อปี", f"{ret.std() * (ann ** 0.5) * 100:.1f}%" if ann and len(ret) > 2 else "-")
 
-        st.download_button("⬇️ ดาวน์โหลด CSV", df.to_csv().encode("utf-8-sig"),
-                           file_name=f"{sym}_{period}_{interval}.csv", mime="text/csv")
+            st.download_button("⬇️ ดาวน์โหลด CSV", df.to_csv().encode("utf-8-sig"),
+                               file_name=f"{sym}_{period}_{interval}.csv", mime="text/csv")
 
 # ---------------- Compare ----------------
 with tab2:
-    picks = st.multiselect("เลือกสินทรัพย์ที่จะเปรียบเทียบ (เริ่มต้น = 100)", all_syms, default=watchlist[:4])
-    if picks:
-        series = {}
-        for s in picks:
-            h = get_history(s, period, interval)
-            if not h.empty:
-                series[s] = h["Close"]
-        if series:
-            # ตัด timezone ให้ index ต่างตลาดต่อกันได้
-            comb = pd.DataFrame({k: v.tz_localize(None) if v.index.tz is not None else v
-                                 for k, v in series.items()}).sort_index().ffill()
-            norm = comb.div(comb.bfill().iloc[0]) * 100
-            fig2 = go.Figure()
-            for s in norm.columns:
-                fig2.add_trace(go.Scatter(x=norm.index, y=norm[s], name=names.get(s, s), mode="lines"))
-            fig2.add_hline(y=100, line_dash="dot", line_color="gray")
-            fig2.update_layout(height=520, hovermode="x unified", margin=dict(l=10, r=10, t=30, b=10),
-                               yaxis_title="ดัชนี (เริ่ม = 100)", legend=dict(orientation="h", y=1.05))
-            st.plotly_chart(fig2, width="stretch")
-            perf = (norm.iloc[-1] - 100).sort_values(ascending=False).rename("ผลตอบแทน %").to_frame()
-            st.dataframe(perf.style.format("{:+.2f}%"), width="stretch")
+    if getattr(tab2, "open", True):  # วาดเฉพาะตอนเปิดแท็บนี้
+        picks = st.multiselect("เลือกสินทรัพย์ที่จะเปรียบเทียบ (เริ่มต้น = 100)", all_syms, default=watchlist[:4])
+        if picks:
+            series = {}
+            for s in picks:
+                h = get_history(s, period, interval)
+                if not h.empty:
+                    series[s] = h["Close"]
+            if series:
+                # ตัด timezone ให้ index ต่างตลาดต่อกันได้
+                comb = pd.DataFrame({k: v.tz_localize(None) if v.index.tz is not None else v
+                                     for k, v in series.items()}).sort_index().ffill()
+                norm = comb.div(comb.bfill().iloc[0]) * 100
+                fig2 = go.Figure()
+                for s in norm.columns:
+                    fig2.add_trace(go.Scatter(x=norm.index, y=norm[s], name=names.get(s, s), mode="lines"))
+                fig2.add_hline(y=100, line_dash="dot", line_color="gray")
+                fig2.update_layout(height=520, hovermode="x unified", margin=dict(l=10, r=10, t=30, b=10),
+                                   yaxis_title="ดัชนี (เริ่ม = 100)", legend=dict(orientation="h", y=1.05))
+                st.plotly_chart(fig2, width="stretch")
+                perf = (norm.iloc[-1] - 100).sort_values(ascending=False).rename("ผลตอบแทน %").to_frame()
+                st.dataframe(perf.style.format("{:+.2f}%"), width="stretch")
 
-st.caption("ข้อมูลจาก Yahoo Finance ผ่าน yfinance · อาจดีเลย์ตามตลาด · เพื่อการศึกษา ไม่ใช่คำแนะนำการลงทุน")
+    st.caption("ข้อมูลจาก Yahoo Finance ผ่าน yfinance · อาจดีเลย์ตามตลาด · เพื่อการศึกษา ไม่ใช่คำแนะนำการลงทุน")
