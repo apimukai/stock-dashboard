@@ -1201,12 +1201,10 @@ def _highlights(t: pd.DataFrame, p: str, groups, members: dict = None, title: st
                         lab = f"{r['symbol']} {r['mv45_ang']:.0f}°" + (" 🟢" if r["verdict"] == "ซื้อ" else "")
                     else:
                         lab = f"{tag}{r['symbol']} {r['score']:+d}{days}" + (" 🟢" if r["verdict"] == "ซื้อ" else "")
-                    if st.button(lab, key=f"{p}_hlb_{key}_{r['symbol']}",
+                    st.button(lab, key=f"{p}_hlb_{key}_{r['symbol']}", on_click=_pick_cb, args=(p, r["yahoo"]),
                                  help=f"{BOX[r['box']][0]} {BOX[r['box']][1]} · {DIRS[r['dir']][0]} {DIRS[r['dir']][1]} · "
                                       f"ผลอ่าน {r['verdict']} · Spectrum {r['spec']:+d} · % วันนี้ {r['chg1']:+.2%} · "
-                                      f"โมเมนตัม 12 ด. {r['mom']:+.0%}"):
-                        ss[f"{p}_pick"] = r["yahoo"]
-                        st.rerun()
+                                      f"โมเมนตัม 12 ด. {r['mom']:+.0%}")
             if len(g) > HL_LIMIT:
                 st.caption(f"แสดง {HL_LIMIT} อันดับแรกจาก {len(g)} ตัว · ดูทั้งหมดได้ด้วยตัวกรองของตารางด้านล่าง")
             if dropped is not None and key in dropped:
@@ -1252,20 +1250,40 @@ def _scroll_to(anchor_id: str):
                     f"if(e)e.scrollIntoView({{behavior:'smooth',block:'start'}})}},300)</script>", height=1)
 
 
+def _pick_cb(p: str, yahoo: str, scroll: bool = False):
+    """callback ตอนคลิกหุ้น: ตั้งค่าช่องเหตุผลรายตัวก่อนรันหน้าใหม่ (รันครั้งเดียว ไม่ต้อง st.rerun ซ้ำ)"""
+    st.session_state[f"{p}_detail"] = yahoo
+    if scroll:
+        st.session_state[f"{p}_scroll"] = True
+
+
+def _table_cb(p: str, wkey: str, ys: list):
+    ss = st.session_state
+    rows = ss[wkey].selection.rows if wkey in ss else []
+    if rows:
+        _pick_cb(p, ys[rows[0]], scroll=True)
+        ss[f"{p}_nonce"] = ss.get(f"{p}_nonce", 0) + 1  # ล้างแถวที่เลือก
+
+
+def _spec_cb(p: str, wkey: str):
+    ss = st.session_state
+    pts = ss[wkey].selection.points if wkey in ss else []
+    if pts and pts[0].get("customdata"):
+        cdv = pts[0]["customdata"]
+        _pick_cb(p, cdv[0] if isinstance(cdv, (list, tuple)) else cdv, scroll=True)
+        ss[f"{p}_spec_nonce"] = ss.get(f"{p}_spec_nonce", 0) + 1
+
+
 def _picker_table(df: pd.DataFrame, key: str, p: str, **kw):
     """ตารางที่คลิกแถวแล้วเลือกหุ้นนั้นในช่องเหตุผลรายตัว (อยู่ในแท็บเดิม ไม่ย้ายไปแท็บกราฟ)"""
     ss = st.session_state
     nonce = ss.get(f"{p}_nonce", 0)
     cfg = dict(kw.pop("column_config", {}) or {})
     cfg["yahoo"] = None
-    ev = st.dataframe(df, key=f"{key}_{nonce}", on_select="rerun", selection_mode="single-row",
-                      hide_index=True, column_config=cfg, **kw)
-    rows = ev.selection.rows if ev is not None else []
-    if rows:
-        ss[f"{p}_pick"] = df.iloc[rows[0]]["yahoo"]
-        ss[f"{p}_scroll"] = True
-        ss[f"{p}_nonce"] = nonce + 1
-        st.rerun()
+    wkey = f"{key}_{nonce}"
+    ys = list(df["yahoo"])
+    st.dataframe(df, key=wkey, on_select=lambda: _table_cb(p, wkey, ys), selection_mode="single-row",
+                 hide_index=True, column_config=cfg, **kw)
 
 
 FILTERS = ["ทั้งหมด", "✅ ผ่านเกณฑ์ (โมเมนตัม + ไม่ ✕)", "🆕 เพิ่งเข้ากลุ่มเด่น (ไม่เกิน 3 วัน)", "🟢 สัญญาณซื้อใหม่ (ไม่เกิน 3 วัน)", "📐 MV45", "🚀 Top 20 โมเมนตัม", "💪 หุ้นแข็งแกร่ง", "🌱 หุ้นน่าติดตาม (กำลังฟื้น)", "◆ กรอบม่วง",
@@ -1463,9 +1481,8 @@ def render_signals_tab(universe: pd.DataFrame, clickable_table=None, market: str
     sym = d1.selectbox("เลือกหุ้น (หรือคลิกชื่อหุ้นจากแผงด้านบน / ตาราง / Spectrum)", opts, key=f"{p}_detail",
                        format_func=lambda s: s.replace(".BK", "") + (f" — {names[s]}" if s in names else ""))
     d2.markdown("<div style='height:1.8rem'></div>", unsafe_allow_html=True)
-    if d2.button("📈 เปิดในแท็บกราฟราคา (เต็มจอ)", key=f"{p}_open_chart"):
-        ss["goto_sym"] = sym
-        st.rerun()
+    d2.button("📈 เปิดในแท็บกราฟราคา (เต็มจอ)", key=f"{p}_open_chart",
+              on_click=lambda: st.session_state.__setitem__("goto_sym", st.session_state[f"{p}_detail"]))
     with st.container(border=True):
         r0 = t[t["yahoo"] == sym].iloc[0]
         if pd.notna(r0["mom"]):
@@ -1561,15 +1578,8 @@ def render_signals_tab(universe: pd.DataFrame, clickable_table=None, market: str
                    "ในแถวเรียงจากคะแนนต่ำ (ซ้าย แดง) ไปสูง (ขวา เขียว) · ความกว้าง ∝ √market cap · สีเข้มสุดที่ ±70 · "
                    "กรอบม่วงหนา ◆ = กรอบม่วง · กรอบดำ = Spectrum ≥ +75 (ต้นฉบับใช้กรอบขาว) · ★ = หุ้นน่าจับตา")
         nonce = ss.get(f"{p}_spec_nonce", 0)
-        ev = st.plotly_chart(_spectrum_fig(t), width="stretch", on_select="rerun",
-                             selection_mode="points", key=f"{p}_spec_{nonce}")
-        pts = ev.selection.points if ev is not None and ev.selection else []
-        if pts and pts[0].get("customdata"):
-            cdv = pts[0]["customdata"]
-            ss[f"{p}_pick"] = cdv[0] if isinstance(cdv, (list, tuple)) else cdv
-            ss[f"{p}_scroll"] = True
-            ss[f"{p}_spec_nonce"] = nonce + 1
-            st.rerun()
+        st.plotly_chart(_spectrum_fig(t), width="stretch", on_select=lambda: _spec_cb(p, f"{p}_spec_{nonce}"),
+                        selection_mode="points", key=f"{p}_spec_{nonce}")
         top = t.sort_values("spec", ascending=False)
         a1, a2 = st.columns(2)
         a1.markdown("**◆ กรอบม่วง:** " + (", ".join(top[top["purple"]]["symbol"]) or "ไม่มีวันนี้"))
