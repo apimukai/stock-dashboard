@@ -10,11 +10,11 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from tv_chart import LW_JS, MA_COLORS, _theme
+from tv_chart import LW_JS, MA_COLORS, MARKERS, DEFAULT_MARKERS, _theme, signal_events
 
 # ช่วงเวลาของแท็บนี้ (รายวันทั้งหมด เพื่อให้เทียบรายวันและคิดตัวเลขสรุปได้)
 CMP_PERIODS = {"3 เดือน": "3mo", "6 เดือน": "6mo", "YTD": "ytd", "1 ปี": "1y", "2 ปี": "2y", "5 ปี": "5y", "10 ปี": "10y"}
-GRID_MAX, OVERLAY_MAX = 4, 8
+GRID_MAX, OVERLAY_MAX = 8, 8
 
 
 def _naive(df: pd.DataFrame) -> pd.DataFrame:
@@ -113,7 +113,24 @@ def _overlay(data: dict, labels: dict):
 
 
 # ======================= โหมด 2: แยกกราฟ (ซิงก์กัน) =======================
-def _grid(data: dict, labels: dict, sync: bool):
+def _marks(sym: str, df: pd.DataFrame, keys: list) -> list:
+    """จุดสัญญาณบนกราฟ (กฎชุดเดียวกับแท็บสัญญาณเทคนิค) · หุ้นที่ประวัติราคาไม่พอจะไม่มีจุด"""
+    if not keys:
+        return []
+    try:
+        ev = signal_events(sym, start=df.index[0], end=df.index[-1])
+    except Exception:
+        return []
+    out, tset = [], set(df.index.strftime("%Y-%m-%d"))
+    for d, k in zip(ev["date"], ev["key"]):
+        t = pd.Timestamp(d).strftime("%Y-%m-%d")
+        if k in keys and t in tset:
+            _, pos, col, shape, txt = MARKERS[k]
+            out.append({"time": t, "position": pos, "color": col, "shape": shape, "text": txt})
+    return sorted(out, key=lambda m: m["time"])
+
+
+def _grid(data: dict, labels: dict, sync: bool, keys: list = None):
     verdicts = _verdicts()
     r4 = lambda x: None if pd.isna(x) else round(float(x), 4)
     charts = []
@@ -140,13 +157,14 @@ def _grid(data: dict, labels: dict, sync: bool):
             "vols": [{"time": t, "value": float(v[i] or 0),
                       "color": "rgba(38,166,154,.45)" if c[i] >= o[i] else "rgba(239,83,80,.45)"} for i, t in enumerate(times)],
             "lines": lines,
+            "marks": _marks(s, df, keys),
         })
     if not charts:
         st.warning("ไม่มีข้อมูลกราฟ")
         return
     bg, fg, grid = _theme()
     n = len(charts)
-    H = 340 if n > 2 else 420
+    H = 420 if n <= 2 else (340 if n <= 4 else 300)
     payload = json.dumps({"charts": charts, "sync": sync, "bg": bg, "fg": fg, "grid": grid, "h": H})
     rows = (n + 1) // 2
     html = f"""
@@ -181,6 +199,7 @@ const items = P.charts.map(C => {{
   const main = chart.addCandlestickSeries({{ upColor: '#26a69a', downColor: '#ef5350', borderVisible: false,
                                             wickUpColor: '#26a69a', wickDownColor: '#ef5350' }});
   main.setData(C.candles);
+  if (C.marks && C.marks.length) main.setMarkers(C.marks);
   main.priceScale().applyOptions({{ scaleMargins: {{ top: 0.08, bottom: 0.22 }} }});
   const vol = chart.addHistogramSeries({{ priceFormat: {{ type: 'volume' }}, priceScaleId: '' }});
   vol.priceScale().applyOptions({{ scaleMargins: {{ top: 0.82, bottom: 0 }} }});
@@ -227,6 +246,8 @@ items.forEach(A => A.chart.timeScale().fitContent());
 function layout() {{
   const one = small() || items.length === 1;
   G.classList.toggle('one', one);
+  let wide = 0; try {{ wide = window.parent.innerWidth; }} catch (e) {{ wide = window.innerWidth; }}
+  G.style.gridTemplateColumns = one ? '' : `repeat(${{items.length >= 5 && wide >= 1400 ? 3 : 2}},minmax(0,1fr))`;
   const h = small() ? 260 : P.h;
   items.forEach(A => A.chart.applyOptions({{ width: A.el.clientWidth, height: h }}));
   if (window.frameElement) window.frameElement.style.height = (document.body.scrollHeight + 4) + 'px';
@@ -293,14 +314,12 @@ def render_compare_tab(all_syms: list, default: list, names: dict, get_history, 
         kind, msg = ss.pop("cmp_msg")
         (st.success if kind == "ok" else st.warning if kind == "warn" else st.info)(msg)
     opts = list(dict.fromkeys(all_syms + list(ss.get("cmp_picks", []))))  # หุ้นในรายชื่อของฉันอาจไม่อยู่ในรายการหลัก
-    picks = st.multiselect(f"เลือกสินทรัพย์ (สูงสุด {OVERLAY_MAX} ตัวในโหมดซ้อนกัน · โหมดแยกกราฟแสดง {GRID_MAX} ตัวแรก)",
+    picks = st.multiselect(f"เลือกสินทรัพย์ (สูงสุด {OVERLAY_MAX} ตัว)",
                            opts, key="cmp_picks", max_selections=OVERLAY_MAX,
                            format_func=lambda s: f"{s} — {names[s]}" if names.get(s) and names[s] != s else s)
     if not picks:
         st.info("เลือกสินทรัพย์อย่างน้อย 1 ตัว")
         return
-    if grid and len(picks) > GRID_MAX:
-        st.caption(f"แสดง {GRID_MAX} ตัวแรก: {', '.join(picks[:GRID_MAX])}")
     use = picks[:mx]
     labels = {s: (s.replace(".BK", "") + (f" · {names[s]}" if names.get(s) and names[s] != s else "")) for s in use}
     data, miss = {}, []
@@ -319,7 +338,11 @@ def render_compare_tab(all_syms: list, default: list, names: dict, get_history, 
     if not data:
         return
     if grid:
-        sync = st.toggle("🔗 ซิงก์กราฟ (ซูม/เลื่อน และเส้นชี้วันที่ไปพร้อมกัน)", value=True, key="cmp_sync")
-        _grid(data, labels, sync)
+        g1, g2 = st.columns([1, 2], vertical_alignment="bottom")
+        sync = g1.toggle("🔗 ซิงก์กราฟ (ซูม/เลื่อน และเส้นชี้วันที่ไปพร้อมกัน)", value=True, key="cmp_sync")
+        keys = g2.multiselect("ปักสัญญาณบนกราฟ (กฎชุดเดียวกับแท็บสัญญาณเทคนิค)", list(MARKERS), default=DEFAULT_MARKERS,
+                              format_func=lambda k: MARKERS[k][0], key="cmp_marks")
+        with st.spinner("กำลังคำนวณจุดสัญญาณ ..."):
+            _grid(data, labels, sync, keys)
     else:
         _overlay(data, labels)
