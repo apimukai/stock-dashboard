@@ -28,6 +28,7 @@ from market_allocation import render_allocation_tab
 from mobile_ui import apply_mobile_ui
 from daily_report import render_daily_report
 from compare_charts import render_compare_tab
+from market_breadth import render_breadth_tab
 from tv_chart import lw_chart, tv_widget, tv_symbol, signal_events, x7_panel, MARKERS, DEFAULT_MARKERS
 
 st.set_page_config(page_title="Stock Dashboard", page_icon="📈", layout="wide")
@@ -393,8 +394,8 @@ names.update({k: f"SPDR ETF · {v}" for k, v in SECTOR_ETFS.items()})
 names.update({r.yahoo: r.name for r in us.itertuples()})
 names.update({r.yahoo: f"{r.country} · {r.index_name}" for r in world.itertuples()})
 
-TAB_CARDS, TAB_REPORT, TAB_OVERVIEW, TAB_SIG, TAB_SECTOR, TAB_HIST, TAB_MOOD, TAB_ALLOC, TAB_FUND, TAB_CHART, TAB_COMPARE = (
-    "💳 การ์ดราคาหุ้น", "📰 รายงานประจำวัน", "🗺️ ภาพรวมตลาด", "🧭 สัญญาณเทคนิค (SET100 · S&P 500)", "🔥 US Sector Heatmap",
+TAB_CARDS, TAB_REPORT, TAB_OVERVIEW, TAB_SIG, TAB_BREADTH, TAB_SECTOR, TAB_HIST, TAB_MOOD, TAB_ALLOC, TAB_FUND, TAB_CHART, TAB_COMPARE = (
+    "💳 การ์ดราคาหุ้น", "📰 รายงานประจำวัน", "🗺️ ภาพรวมตลาด", "🧭 สัญญาณเทคนิค (SET100 · S&P 500)", "🌐 ความกว้างตลาด & RRG", "🔥 US Sector Heatmap",
     "⏪ ย้อนหลัง & Backtest", "🌡️ ดัชนีอารมณ์ตลาด", "⚖️ สัดส่วนหุ้น-พันธบัตร", "🔎 ข้อมูลพื้นฐาน", "📈 กราฟราคา",
     "📊 เปรียบเทียบกราฟ")
 
@@ -425,8 +426,8 @@ market = UNIVERSES[universe][0]
 unit = "ลบ." if market == "TH" else "ล้าน $"
 VALUE_COL = "มูลค่าซื้อขาย (ล้าน)"
 
-tab4, tab_rep, tab3, tab_sig, tab_sec, tab_hist, tab_mood, tab_alloc, tab_fund, tab1, tab2 = st.tabs(
-    [TAB_CARDS, TAB_REPORT, TAB_OVERVIEW, TAB_SIG, TAB_SECTOR, TAB_HIST, TAB_MOOD, TAB_ALLOC, TAB_FUND, TAB_CHART, TAB_COMPARE],
+tab4, tab_rep, tab3, tab_sig, tab_br, tab_sec, tab_hist, tab_mood, tab_alloc, tab_fund, tab1, tab2 = st.tabs(
+    [TAB_CARDS, TAB_REPORT, TAB_OVERVIEW, TAB_SIG, TAB_BREADTH, TAB_SECTOR, TAB_HIST, TAB_MOOD, TAB_ALLOC, TAB_FUND, TAB_CHART, TAB_COMPARE],
                                            key="main_tabs",
                                  on_change="rerun")  # เปิดการจำแท็บ เพื่อให้สลับแท็บจากโค้ดได้
 
@@ -590,6 +591,11 @@ with tab3:
 with tab_sig:
     if getattr(tab_sig, "open", True):
         render_signals_hub(set100, us)
+
+# ---------------- ความกว้างตลาด & RRG ----------------
+with tab_br:
+    if getattr(tab_br, "open", True):  # คำนวณเฉพาะตอนเปิดแท็บนี้
+        render_breadth_tab({"TH": tuple(set100["yahoo"]), "US": tuple(us.loc[us["sp500"] == 1, "yahoo"])})
 
 # ---------------- US sector heatmap ----------------
 with tab_sec:
