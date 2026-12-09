@@ -10,7 +10,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from tv_chart import LW_JS, MA_COLORS, MARKERS, DEFAULT_MARKERS, _theme, signal_events
+from tv_chart import LW_JS, MA_COLORS, MARKERS, DEFAULT_MARKERS, FS_JS, _theme, signal_events
 
 # ช่วงเวลาของแท็บนี้ (รายวันทั้งหมด เพื่อให้เทียบรายวันและคิดตัวเลขสรุปได้)
 CMP_PERIODS = {"3 เดือน": "3mo", "6 เดือน": "6mo", "YTD": "ytd", "1 ปี": "1y", "2 ปี": "2y", "5 ปี": "5y", "10 ปี": "10y"}
@@ -163,6 +163,7 @@ def _grid(data: dict, labels: dict, sync: bool, keys: list = None):
         st.warning("ไม่มีข้อมูลกราฟ")
         return
     bg, fg, grid = _theme()
+    FS_JS_BG = FS_JS.replace("__BG__", bg)
     n = len(charts)
     H = 420 if n <= 2 else (340 if n <= 4 else 300)
     payload = json.dumps({"charts": charts, "sync": sync, "bg": bg, "fg": fg, "grid": grid, "h": H})
@@ -174,7 +175,10 @@ def _grid(data: dict, labels: dict, sync: bool, keys: list = None):
 .cell{{border:1px solid rgba(128,128,128,.25);border-radius:8px;padding:6px 6px 2px}}
 .hd{{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-size:13px;margin:0 2px 2px}}
 .hd b{{font-size:14px}} .up{{color:#26a69a}} .dn{{color:#ef5350}} .vd{{font-size:12px;opacity:.9}}
-.lg{{font-size:11px;opacity:.85;min-height:15px;margin:0 2px 2px}}</style>
+.lg{{font-size:11px;opacity:.85;min-height:15px;margin:0 2px 2px}}
+.fsb{{margin-left:auto;font-size:12px;padding:1px 8px;border-radius:6px;cursor:pointer;border:1px solid rgba(128,128,128,.45);
+      background:{bg};color:{fg};opacity:.8}} .fsb:hover{{opacity:1}}
+body.full .cell{{border:0;padding:4px 8px 0}}</style>
 <div id="g"></div>
 <script src="{LW_JS}"></script>
 <script>
@@ -185,7 +189,7 @@ const f = x => x == null ? '-' : (Math.abs(x) >= 1000 ? x.toLocaleString(undefin
 const items = P.charts.map(C => {{
   const cell = document.createElement('div'); cell.className = 'cell';
   const pc = C.chg == null ? '' : `<span class="${{C.chg >= 0 ? 'up' : 'dn'}}">${{C.chg >= 0 ? '+' : ''}}${{(C.chg * 100).toFixed(1)}}% ในช่วงนี้</span>`;
-  cell.innerHTML = `<div class="hd"><b>${{C.title}}</b><span>${{f(C.last)}}</span>${{pc}}<span class="vd">${{C.verdict}}</span></div>
+  cell.innerHTML = `<div class="hd"><b>${{C.title}}</b><span>${{f(C.last)}}</span>${{pc}}<span class="vd">${{C.verdict}}</span><button class="fsb" title="ขยายกราฟนี้เต็มจอ (กด Esc เพื่อออก)">⛶ เต็มจอ</button></div>
                     <div class="lg"></div><div class="ch"></div>`;
   G.appendChild(cell);
   const el = cell.querySelector('.ch'), lg = cell.querySelector('.lg');
@@ -217,7 +221,7 @@ const items = P.charts.map(C => {{
     lg.innerHTML = s;
   }};
   show(null);
-  return {{ C, el, chart, main, show, byTime }};
+  return {{ C, cell, el, chart, main, show, byTime, btn: cell.querySelector('.fsb') }};
 }});
 // ---- ซิงก์: ช่วงเวลาที่มองเห็น (ตามวันที่ ไม่ใช่ลำดับแท่ง เพราะวันหยุดต่างตลาดไม่ตรงกัน) + เส้นชี้วันที่ ----
 let busy = false;
@@ -243,18 +247,51 @@ items.forEach((A, i) => {{
   }});
 }});
 items.forEach(A => A.chart.timeScale().fitContent());
+// ---- เต็มจอทีละกราฟ: ใช้ Fullscreen API ถ้าได้ ไม่งั้นขยายกรอบให้เต็มหน้า (iPhone) · ซ่อนกราฟอื่นระหว่างนั้น ----
+{FS_JS_BG}
+let fullIdx = -1;
+function setFull(i) {{
+  fullIdx = i;
+  document.body.classList.toggle('full', i >= 0);
+  items.forEach((A, j) => {{
+    A.cell.style.display = (i < 0 || i === j) ? '' : 'none';
+    A.btn.textContent = i === j ? '✕ ออกจากเต็มจอ' : '⛶ เต็มจอ';
+  }});
+  layout();
+  if (i >= 0) items[i].chart.timeScale().fitContent();
+}}
+items.forEach((A, i) => {{
+  A.btn.onclick = async () => {{
+    const wasFull = FS.isFull();
+    await FS.toggle();
+    setTimeout(() => setFull(FS.isFull() && !wasFull ? i : -1), 250);
+  }};
+}});
+const onFsChange = () => setTimeout(() => {{ if (fullIdx >= 0 && !FS.isFull()) setFull(-1); }}, 100);
+document.addEventListener('fullscreenchange', onFsChange);
+document.addEventListener('webkitfullscreenchange', onFsChange);
+try {{ window.parent.document.addEventListener('fullscreenchange', onFsChange);
+      window.parent.document.addEventListener('webkitfullscreenchange', onFsChange); }} catch (e) {{}}
 function layout() {{
+  if (fullIdx >= 0) {{  // เต็มจอ: กราฟเดียวสูงเต็มหน้าจอ
+    G.classList.add('one'); G.style.gridTemplateColumns = '';
+    const A = items[fullIdx], top = A.el.getBoundingClientRect().top;
+    // ใช้ความสูงของหน้าจอที่มองเห็นจริง (บางเบราว์เซอร์ให้กรอบสูงเกินจอเล็กน้อย)
+    let vh = window.innerHeight; try {{ if (!document.fullscreenElement) vh = Math.min(vh, window.parent.innerHeight); }} catch (e) {{}}
+    A.chart.applyOptions({{ width: A.el.clientWidth, height: Math.max(260, vh - top - 8) }});
+    return;
+  }}
   const one = small() || items.length === 1;
   G.classList.toggle('one', one);
   let wide = 0; try {{ wide = window.parent.innerWidth; }} catch (e) {{ wide = window.innerWidth; }}
   G.style.gridTemplateColumns = one ? '' : `repeat(${{items.length >= 5 && wide >= 1400 ? 3 : 2}},minmax(0,1fr))`;
   const h = small() ? 260 : P.h;
   items.forEach(A => A.chart.applyOptions({{ width: A.el.clientWidth, height: h }}));
-  if (window.frameElement) window.frameElement.style.height = (document.body.scrollHeight + 4) + 'px';
+  if (window.frameElement && !FS.isFull()) window.frameElement.style.height = (document.body.scrollHeight + 4) + 'px';
 }}
 layout();
 setTimeout(layout, 60);
-window.addEventListener('resize', () => setTimeout(layout, 50));
+window.addEventListener('resize', () => setTimeout(() => {{ if (fullIdx >= 0 && !FS.isFull()) setFull(-1); else layout(); }}, 50));
 try {{ window.parent.addEventListener('resize', () => setTimeout(layout, 80)); }} catch (e) {{}}
 </script>"""
     st.iframe(html, height=rows * (H + 50) + 10)
