@@ -10,7 +10,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from tv_chart import LW_JS, MA_COLORS, MARKERS, DEFAULT_MARKERS, FS_JS, _theme, signal_events
+from tv_chart import LW_JS, MA_COLORS, MARKERS, DEFAULT_MARKERS, FS_JS, _theme, signal_events, wm_text
 
 # ช่วงเวลาของแท็บนี้ (รายวันทั้งหมด เพื่อให้เทียบรายวันและคิดตัวเลขสรุปได้)
 CMP_PERIODS = {"3 เดือน": "3mo", "6 เดือน": "6mo", "YTD": "ytd", "1 ปี": "1y", "2 ปี": "2y", "5 ปี": "5y", "10 ปี": "10y"}
@@ -150,7 +150,7 @@ def _grid(data: dict, labels: dict, sync: bool, keys: list = None):
                               "data": [{"time": t, "value": r4(x)} for t, x in zip(times, m)]})
         chg = c[-1] / c[0] - 1 if c[0] else np.nan
         charts.append({
-            "sym": s, "title": labels.get(s, s), "last": r4(c[-1]), "chg": None if pd.isna(chg) else round(float(chg), 4),
+            "sym": s, "wm": wm_text(s), "title": labels.get(s, s), "last": r4(c[-1]), "chg": None if pd.isna(chg) else round(float(chg), 4),
             "verdict": verdicts.get(s, ""),
             "candles": [{"time": t, "open": r4(o[i]), "high": r4(h[i]), "low": r4(l[i]), "close": r4(c[i])}
                         for i, t in enumerate(times)],
@@ -199,6 +199,9 @@ const items = P.charts.map(C => {{
     grid: {{ vertLines: {{ color: P.grid }}, horzLines: {{ color: P.grid }} }},
     rightPriceScale: {{ borderVisible: false }}, timeScale: {{ borderVisible: false, rightOffset: 3 }},
     crosshair: {{ mode: 0 }},
+    watermark: {{ visible: !!C.wm, text: C.wm || '', fontSize: 52, fontStyle: 'bold',
+                 color: P.bg === '#ffffff' ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.09)',
+                 horzAlign: 'center', vertAlign: 'center' }},
   }});
   const main = chart.addCandlestickSeries({{ upColor: '#26a69a', downColor: '#ef5350', borderVisible: false,
                                             wickUpColor: '#26a69a', wickDownColor: '#ef5350' }});

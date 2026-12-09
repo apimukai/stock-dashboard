@@ -244,10 +244,19 @@ def x7_panel(df: pd.DataFrame, key: str, default_date=None) -> tuple:
     return x7_overlays(res)
 
 
+def wm_text(sym) -> str:
+    """ข้อความลายน้ำ: ตัด .BK ของหุ้นไทยออก (PTT.BK -> PTT)"""
+    if not sym:
+        return ""
+    s = str(sym)
+    return s[:-3] if s.upper().endswith(".BK") else s
+
+
 def lw_chart(df: pd.DataFrame, ma=(10, 50, 200), ma_kind: str = "SMA", events: pd.DataFrame = None,
              keys=None, height: int = 560, intraday: bool = False, line: bool = False, visible_bars: int = 0,
-             extra_lines=None, extra_marks=None):
-    """วาดกราฟด้วย Lightweight Charts · df ต้องมี Open/High/Low/Close/Volume และ index เป็นวันที่"""
+             extra_lines=None, extra_marks=None, watermark: str = None):
+    """วาดกราฟด้วย Lightweight Charts · df ต้องมี Open/High/Low/Close/Volume และ index เป็นวันที่
+    watermark = ชื่อหุ้นตัวใหญ่จางๆ กลางกราฟ (เช่น "PTT") ให้รู้ว่ากำลังดูกราฟหุ้นอะไร"""
     df = df.dropna(subset=["Close"])
     if df.empty:
         st.warning("ไม่มีข้อมูลกราฟ")
@@ -291,7 +300,7 @@ def lw_chart(df: pd.DataFrame, ma=(10, 50, 200), ma_kind: str = "SMA", events: p
     FS_JS_BG = FS_JS.replace("__BG__", bg)
     payload = json.dumps({"candles": candles, "closes": closes, "vols": vols, "lines": lines, "marks": marks,
                           "line": line, "intraday": intraday, "bg": bg, "fg": fg, "grid": grid, "h": height,
-                          "vis": int(visible_bars)})
+                          "vis": int(visible_bars), "wm": wm_text(watermark)})
     html = f"""
 <style>html,body{{margin:0;background:{bg}}}
 #fs{{position:absolute;right:62px;top:4px;z-index:4;font-size:12px;padding:2px 8px;border-radius:6px;cursor:pointer;
@@ -317,6 +326,9 @@ const chart = LightweightCharts.createChart(el, {{
   rightPriceScale: {{ borderVisible: false }},
   timeScale: {{ borderVisible: false, timeVisible: P.intraday, rightOffset: 4 }},
   crosshair: {{ mode: 0 }},
+  watermark: {{ visible: !!P.wm, text: P.wm || '', fontSize: isSmall() ? 44 : 84, fontStyle: 'bold',
+               color: P.bg === '#ffffff' ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.09)',
+               horzAlign: 'center', vertAlign: 'center' }},
 }});
 const main = P.line
   ? chart.addAreaSeries({{ lineColor: '#2962ff', topColor: 'rgba(41,98,255,.25)', bottomColor: 'rgba(41,98,255,0)', lineWidth: 2 }})

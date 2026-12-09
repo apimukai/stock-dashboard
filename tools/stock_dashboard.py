@@ -689,7 +689,7 @@ with tab1:
                     xl, xm = x7_panel(df, f"chart_{sym}", last_buy)
                 lw_chart(df, ma=show_ma if daily else (), ma_kind=ma_kind, events=events, keys=keys, height=580,
                          intraday=not daily, line=chart_type == "เส้น", extra_lines=xl, extra_marks=xm,
-                         visible_bars=260 if daily and len(df) > 300 else 0)
+                         visible_bars=260 if daily and len(df) > 300 else 0, watermark=sym)
                 st.caption("ซูมด้วยล้อเมาส์ · ลากเพื่อเลื่อน · ดับเบิลคลิกแกนราคาเพื่อรีเซ็ต · ตัวอักษรบนกราฟ = วันแรกที่เกิดสัญญาณ "
                            "(💪 เข้ากลุ่มแข็งแกร่ง · ซื้อ/ขาย = ผลอ่านเปลี่ยน · A/C = สูตรที่ทดสอบย้อนหลังแล้วชนะตลาดใน 20 วัน) · "
                            "ไม่ใช่คำแนะนำซื้อขาย")
