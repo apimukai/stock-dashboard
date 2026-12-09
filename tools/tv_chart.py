@@ -350,13 +350,23 @@ const nb = P.candles.length;
 if (P.vis > 0 && nb > P.vis) chart.timeScale().setVisibleLogicalRange({{ from: nb - P.vis, to: nb + 3 }});
 else chart.timeScale().fitContent();
 const leg = document.getElementById('legend');
+// คีย์เวลา: ข้อมูลรายวันเป็น 'YYYY-MM-DD' (บางรุ่นคืนเป็น {{year, month, day}}) · รายนาทีเป็นตัวเลข
+const tk = t => (t && typeof t === 'object') ? `${{t.year}}-${{String(t.month).padStart(2, '0')}}-${{String(t.day).padStart(2, '0')}}` : String(t);
+const idxOf = new Map(P.closes.map((c, i) => [tk(c.time), i]));
 const f = x => x == null ? '-' : (Math.abs(x) >= 1000 ? x.toLocaleString(undefined, {{maximumFractionDigits: 2}}) : (+x).toFixed(2));
 function show(p) {{
   const d = p && p.seriesData ? p.seriesData.get(main) : null;
-  const last = P.line ? P.closes[P.closes.length - 1] : P.candles[P.candles.length - 1];
-  const x = d || last;
+  const arr = P.line ? P.closes : P.candles;
+  const x = d || arr[arr.length - 1];
   let s = P.line ? `ปิด <b>${{f(x.value)}}</b>` :
     `เปิด <b>${{f(x.open)}}</b> สูง <b>${{f(x.high)}}</b> ต่ำ <b>${{f(x.low)}}</b> ปิด <b style="color:${{x.close >= x.open ? '#26a69a' : '#ef5350'}}">${{f(x.close)}}</b>`;
+  // เปลี่ยนแปลงจากราคาปิดแท่งก่อนหน้า
+  const i = idxOf.get(tk(x.time));
+  const pc = i > 0 ? P.closes[i - 1].value : null, cc = P.closes[i] ? P.closes[i].value : null;
+  if (pc != null && cc != null && pc !== 0) {{
+    const ch = cc - pc, pct = ch / pc * 100, col = ch > 0 ? '#26a69a' : ch < 0 ? '#ef5350' : P.fg;
+    s += ` <b style="color:${{col}}">${{ch > 0 ? '+' : ''}}${{f(ch)}} (${{ch > 0 ? '+' : ''}}${{pct.toFixed(2)}}%)</b>`;
+  }}
   ls.forEach(([L, ser]) => {{
     const v = p && p.seriesData ? p.seriesData.get(ser) : null;
     const val = v ? v.value : (L.data.length ? L.data[L.data.length - 1].value : null);

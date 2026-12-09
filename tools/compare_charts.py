@@ -217,9 +217,12 @@ const items = P.charts.map(C => {{
     s.setData(L.data); return [L, s];
   }});
   const byTime = new Map(C.candles.map(x => [x.time, x]));
+  const idxOf = new Map(C.candles.map((x, i) => [x.time, i]));
   const show = (t) => {{
     const x = (t && byTime.get(t)) || C.candles[C.candles.length - 1];
     let s = `${{x.time}} · เปิด ${{f(x.open)}} สูง ${{f(x.high)}} ต่ำ ${{f(x.low)}} ปิด <b class="${{x.close >= x.open ? 'up' : 'dn'}}">${{f(x.close)}}</b>`;
+    const i = idxOf.get(x.time), pv = i > 0 ? C.candles[i - 1].close : null;  // เทียบราคาปิดแท่งก่อนหน้า
+    if (pv) {{ const ch = x.close - pv; s += ` <b class="${{ch >= 0 ? 'up' : 'dn'}}">${{ch > 0 ? '+' : ''}}${{f(ch)}} (${{ch > 0 ? '+' : ''}}${{(ch / pv * 100).toFixed(2)}}%)</b>`; }}
     ls.forEach(([L]) => {{ const p = L.data.find(d => d.time === x.time); if (p) s += ` <span style="color:${{L.color}}">${{L.name}} ${{f(p.value)}}</span>`; }});
     lg.innerHTML = s;
   }};
