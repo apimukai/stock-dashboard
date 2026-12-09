@@ -239,8 +239,39 @@ try {{ window.parent.addEventListener('resize', () => setTimeout(layout, 80)); }
     st.iframe(html, height=rows * (H + 50) + 10)
 
 
+# ======================= ดึงรายชื่อจากแท็บสัญญาณเทคนิค =======================
+NB_SOURCES = {"SET100": "TH", "S&P 500": "US", "รายชื่อของฉัน": "MY", "US Sector": "SEC"}
+
+
+def _load_newbuy(src: str, with_index: bool, universes: dict):
+    """callback ปุ่มดึงรายชื่อ: ตั้งค่ารายชื่อก่อนวาดช่องเลือก (กฎ/ลำดับเดียวกับแผงสัญญาณซื้อใหม่)"""
+    import set_signals as S
+    ss, m = st.session_state, NB_SOURCES[src]
+    try:
+        with st.spinner("กำลังดึงรายชื่อสัญญาณซื้อใหม่ ..."):
+            df = S.newbuy_now(m, universes.get(m))
+    except Exception as e:
+        ss["cmp_msg"] = ("warn", f"ดึงรายชื่อไม่สำเร็จ ({type(e).__name__})")
+        return
+    ys = list(df["yahoo"])
+    if not ys:
+        ss["cmp_msg"] = ("info", f"ตอนนี้ไม่มีหุ้นที่ขึ้น 🟢 สัญญาณซื้อใหม่ใน {src}")
+        return
+    idx = S.NB_INDEX[m] if with_index else None
+    picks = ([idx] if idx else []) + [y for y in ys if y != idx]
+    ss["cmp_picks"] = picks[:OVERLAY_MAX]
+    lab = {y: f"{'✅' if b else ''}{sy}({d}ว)" for y, sy, d, b in zip(df["yahoo"], df["symbol"], df["days"], df["best"])}
+    used = [y for y in ss["cmp_picks"] if y in lab]
+    rest = [y for y in ys if y not in used]
+    msg = f"🟢 สัญญาณซื้อใหม่ · {src}: {len(ys)} ตัว · ใส่แล้ว: {', '.join(lab[y] for y in used)}"
+    if rest:
+        msg += f" · ไม่พอที่ (เลือกได้ {OVERLAY_MAX} ตัว): {', '.join(lab[y] for y in rest)}"
+    ss["cmp_msg"] = ("ok", msg)
+
+
 # ======================= หน้าแท็บ =======================
-def render_compare_tab(all_syms: list, default: list, names: dict, get_history):
+def render_compare_tab(all_syms: list, default: list, names: dict, get_history, universes: dict = None):
+    """universes = {"TH": (หุ้น SET100), "US": (หุ้น S&P 500)} ชุดเดียวกับแท็บสัญญาณ -> ใช้ราคา/ผลคำนวณที่แคชไว้ร่วมกัน"""
     ss = st.session_state
     bar = st.container(horizontal=True, gap="medium")  # ปุ่มเรียงต่อกัน ล้นแล้วขึ้นบรรทัดใหม่เอง (มือถือ)
     mode = bar.segmented_control("รูปแบบ", ["📈 ซ้อนกัน", "▦ แยกกราฟ"], default="📈 ซ้อนกัน", key="cmp_mode",
@@ -251,8 +282,19 @@ def render_compare_tab(all_syms: list, default: list, names: dict, get_history):
     mx = GRID_MAX if grid else OVERLAY_MAX
     if "cmp_picks" not in ss:
         ss["cmp_picks"] = [s for s in default if s in all_syms][:4]
+    with st.container(horizontal=True, vertical_alignment="bottom", gap="small"):
+        src = st.selectbox("📥 ดึงรายชื่อ 🟢 สัญญาณซื้อใหม่ (≤ 3 วัน) จาก",
+                           list(NB_SOURCES), key="cmp_src", width=320,
+                           help="รายชื่อและลำดับเดียวกับแผงสัญญาณซื้อใหม่ในแท็บสัญญาณเทคนิค (✅ มาก่อน)")
+        with_idx = st.checkbox("ใส่ดัชนีตลาดไว้เทียบด้วย", value=not grid, key="cmp_with_idx",
+                               help="SET100 เทียบกับ SET · ที่เหลือเทียบกับ S&P 500 (ใช้ 1 ช่อง)")
+        st.button("ดึงรายชื่อ", key="cmp_load_nb", on_click=_load_newbuy, args=(src, with_idx, universes or {}), type="primary")
+    if "cmp_msg" in ss:
+        kind, msg = ss.pop("cmp_msg")
+        (st.success if kind == "ok" else st.warning if kind == "warn" else st.info)(msg)
+    opts = list(dict.fromkeys(all_syms + list(ss.get("cmp_picks", []))))  # หุ้นในรายชื่อของฉันอาจไม่อยู่ในรายการหลัก
     picks = st.multiselect(f"เลือกสินทรัพย์ (สูงสุด {OVERLAY_MAX} ตัวในโหมดซ้อนกัน · โหมดแยกกราฟแสดง {GRID_MAX} ตัวแรก)",
-                           all_syms, key="cmp_picks", max_selections=OVERLAY_MAX,
+                           opts, key="cmp_picks", max_selections=OVERLAY_MAX,
                            format_func=lambda s: f"{s} — {names[s]}" if names.get(s) and names[s] != s else s)
     if not picks:
         st.info("เลือกสินทรัพย์อย่างน้อย 1 ตัว")

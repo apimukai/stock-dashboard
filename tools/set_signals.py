@@ -1222,6 +1222,32 @@ def buy_streaks(items: tuple, market: str, maxd: int = 10) -> dict:
             n += 1
         out[s] = n
     return out
+
+
+def newbuy_now(market: str, syms: tuple = None) -> pd.DataFrame:
+    """รายชื่อ 🟢 สัญญาณซื้อใหม่ (ไม่เกิน NEWBUY_MAX วัน) จากผลคำนวณล่วงหน้า · กฎและลำดับเดียวกับแผงในแท็บสัญญาณเทคนิค
+    (✅ ซื้อ + หนุน ≥ 2 + โมเมนตัม 20% บนสุด ก่อน · แล้วเรียงวันน้อยไปมาก · คะแนนมากไปน้อย) · ใช้ในแท็บเปรียบเทียบกราฟ"""
+    cols = ["yahoo", "symbol", "days", "best", "score"]
+    # เหมือนค่าเริ่มต้นของแท็บสัญญาณ: ตลาดเปิด -> คำนวณจากราคาล่าสุด · ปิด -> ผลคำนวณล่วงหน้า (ถ้าเก่าเกินไปคำนวณสด)
+    t = None if market_open(market) else load_cache(market)[0]
+    if t is None:
+        if syms is None:
+            syms = tuple(load_list(market)["yahoo"]) if market in LIST_CSV else ()
+        if not syms:
+            return pd.DataFrame(columns=cols)
+        t = signal_table(tuple(syms), "D", market, None)
+    bt_ = t[t["verdict"] == "ซื้อ"].sort_values("yahoo")
+    if bt_.empty:
+        return pd.DataFrame(columns=cols)
+    # อาร์กิวเมนต์ชุดเดียวกับแท็บสัญญาณ -> ใช้ผลที่คำนวณไว้แล้วร่วมกันได้
+    bs = buy_streaks(tuple((y, f"{d:%Y-%m-%d}") for y, d in zip(bt_["yahoo"], bt_["date"])), market)
+    g = bt_.assign(days=bt_["yahoo"].map(bs).fillna(0).astype(int))
+    g = g[g["days"].between(1, NEWBUY_MAX)]
+    nmom = t["mom_n"].max() if "mom_n" in t else t["mom_rank"].max()
+    g = g.assign(best=(g["sup"].map(len) >= 2) & (g["mom_rank"] <= max(1, round((nmom or 0) * 0.2))))
+    return g.sort_values(["best", "days", "score"], ascending=[False, True, False])[cols].reset_index(drop=True)
+
+
 HL_LIMIT = 40  # จำนวนชิปสูงสุดต่อกล่อง (S&P 500 มีหุ้นเข้ากลุ่มได้เป็นร้อยตัว)
 
 
