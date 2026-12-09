@@ -12,6 +12,7 @@
 """
 import datetime as dt
 import os
+import time
 
 import numpy as np
 import pandas as pd
@@ -1095,7 +1096,7 @@ def _spectrum_fig(t: pd.DataFrame):
     return f
 
 
-def _detail(t: pd.DataFrame, px: dict, sym: str, asof=None):
+def _detail(t: pd.DataFrame, px: dict, sym: str, asof=None, anchor: str = None):
     r = t[t["yahoo"] == sym].iloc[0]
     if asof is not None:  # ดูย้อนหลัง: ตัดกราฟถึงวันที่เลือก
         px = {sym: px[sym][px[sym].index <= pd.Timestamp(asof)]}
@@ -1149,6 +1150,8 @@ def _detail(t: pd.DataFrame, px: dict, sym: str, asof=None):
     ev = signal_events(sym, start=full.index[0], end=full.index[-1])
     b = ev[ev["key"].isin(["buy", "A"])] if len(ev) else ev
     xl, xm = x7_panel(full, f"x7_{sym}", b["date"].max() if len(b) else None)
+    if anchor:
+        st.markdown(f"<div id='{anchor}' style='scroll-margin-top:64px'></div>", unsafe_allow_html=True)
     lw_chart(full, ma=(10, 50, 200), ma_kind="EMA", events=ev, keys=DEFAULT_MARKERS, height=420, visible_bars=180,
              extra_lines=xl, extra_marks=xm)
     st.caption("ซูมด้วยล้อเมาส์ · ลากเพื่อเลื่อน · 💪 เข้ากลุ่มแข็งแกร่ง · ซื้อ/ขาย = ผลอ่านเปลี่ยน · "
@@ -1273,7 +1276,7 @@ def _highlights(t: pd.DataFrame, p: str, groups, members: dict = None, title: st
                         lab = f"{r['symbol']} {r['mv45_ang']:.0f}°" + (" 🟢" if r["verdict"] == "ซื้อ" else "")
                     else:
                         lab = f"{tag}{r['symbol']} {r['score']:+d}{days}" + (" 🟢" if r["verdict"] == "ซื้อ" else "")
-                    st.button(lab, key=f"{p}_hlb_{key}_{r['symbol']}", on_click=_pick_cb, args=(p, r["yahoo"]),
+                    st.button(lab, key=f"{p}_hlb_{key}_{r['symbol']}", on_click=_pick_cb, args=(p, r["yahoo"], True),
                                  help=f"{BOX[r['box']][0]} {BOX[r['box']][1]} · {DIRS[r['dir']][0]} {DIRS[r['dir']][1]} · "
                                       f"ผลอ่าน {r['verdict']} · Spectrum {r['spec']:+d} · % วันนี้ {r['chg1']:+.2%} · "
                                       f"โมเมนตัม 12 ด. {r['mom']:+.0%}")
@@ -1316,10 +1319,20 @@ def _streak_panel(h: pd.DataFrame, sym: str, cap: int):
     st.plotly_chart(f, width="stretch")
 
 
-def _scroll_to(anchor_id: str):
-    """เลื่อนหน้าไปที่ anchor (ใช้หลังคลิกหุ้นในตาราง/Spectrum ที่อยู่ด้านล่าง)"""
-    st.iframe(f"<script>setTimeout(()=>{{const e=window.parent.document.getElementById('{anchor_id}');"
-                    f"if(e)e.scrollIntoView({{behavior:'smooth',block:'start'}})}},300)</script>", height=1)
+def _scroll_hook(anchor_id: str, align: bool):
+    """กดชื่อหุ้นแล้วเลื่อนจอไปที่กราฟทันทีในเบราว์เซอร์ (ไม่ต้องรอเซิร์ฟเวอร์ · กราฟเปลี่ยนเป็นหุ้นใหม่ตามมาเอง)
+    - ตัวดักคลิกปุ่มชื่อหุ้นในแผงหุ้นเด่น ฝังไว้ในหน้าหลักครั้งเดียว (ไม่หายเมื่อ Streamlit สร้าง iframe ใหม่)
+    - align: หลังโหลดหุ้นใหม่ จัดตำแหน่งซ้ำเฉพาะเมื่อกราฟคลาดจากขอบบนเกิน 40px (ความสูงส่วนบนอาจเปลี่ยนเล็กน้อย)"""
+    hook = ("window.__goChart=(f)=>{const e=[...document.querySelectorAll('[id$=-chart]')].find(x=>x.offsetParent);"
+            "if(!e)return;const y=e.getBoundingClientRect().top;"
+            "if(f||Math.abs(y-64)>40)e.scrollIntoView({behavior:'auto',block:'start'})};"
+            "document.addEventListener('click',ev=>{const b=ev.target.closest('button');"
+            "if(b&&b.closest('[class*=st-key-hl_]'))window.__goChart(true)},true);")
+    js = ("const w=window.parent,d=w.document;"
+          f"if(!w.__goChart){{const s=d.createElement('script');s.textContent={hook!r};d.head.appendChild(s)}}")
+    if align:  # ข้อความต่างกันทุกครั้ง -> Streamlit รันสคริปต์ใหม่
+        js += f"[300,1200].forEach(t=>setTimeout(()=>w.__goChart&&w.__goChart(false),t));/*{time.time_ns()}*/"
+    st.iframe(f"<script>{js}</script>", height=1)
 
 
 def _pick_cb(p: str, yahoo: str, scroll: bool = False):
@@ -1560,12 +1573,12 @@ def render_signals_tab(universe: pd.DataFrame, clickable_table=None, market: str
         if pd.notna(r0["mom"]):
             st.caption(f"🚀 โมเมนตัม 12 เดือน: {r0['mom']:+.1%} · อันดับ {int(r0['mom_rank'])} จาก {int(t['mom_rank'].max())}")
         # ใช้ผลคำนวณล่วงหน้า -> ดึงราคาเฉพาะหุ้นตัวที่เลือก (ไม่ต้องโหลดทั้งตลาด)
-        _detail(t, load_one(sym, period_of(market)) if from_cache else load_prices(syms, period_of(market)), sym, asof)
+        _detail(t, load_one(sym, period_of(market)) if from_cache else load_prices(syms, period_of(market)), sym, asof,
+                anchor=f"{p}-chart")
         if len(h):
             _streak_panel(h, sym, cap)
         _log_history(log, sym)
-    if ss.pop(f"{p}_scroll", False):
-        _scroll_to(f"{p}-detail")
+    _scroll_hook(f"{p}-chart", ss.pop(f"{p}_scroll", False))
 
     tab_a, tab_b, tab_c, tab_d = st.tabs(["📋 ตารางสัญญาณรายตัว", "🌈 Market Lens: Signal Spectrum",
                                           "🧪 ทดสอบย้อนหลัง & วิธีคิด", "📒 ผลจริงจากบันทึก"],
