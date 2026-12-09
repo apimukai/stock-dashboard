@@ -27,6 +27,7 @@ from market_mood import render_mood_tab
 from market_allocation import render_allocation_tab
 from mobile_ui import apply_mobile_ui
 from daily_report import render_daily_report
+from compare_charts import render_compare_tab
 from tv_chart import lw_chart, tv_widget, tv_symbol, signal_events, x7_panel, MARKERS, DEFAULT_MARKERS
 
 st.set_page_config(page_title="Stock Dashboard", page_icon="📈", layout="wide")
@@ -395,7 +396,7 @@ names.update({r.yahoo: f"{r.country} · {r.index_name}" for r in world.itertuple
 TAB_CARDS, TAB_REPORT, TAB_OVERVIEW, TAB_SIG, TAB_SECTOR, TAB_HIST, TAB_MOOD, TAB_ALLOC, TAB_FUND, TAB_CHART, TAB_COMPARE = (
     "💳 การ์ดราคาหุ้น", "📰 รายงานประจำวัน", "🗺️ ภาพรวมตลาด", "🧭 สัญญาณเทคนิค (SET100 · S&P 500)", "🔥 US Sector Heatmap",
     "⏪ ย้อนหลัง & Backtest", "🌡️ ดัชนีอารมณ์ตลาด", "⚖️ สัดส่วนหุ้น-พันธบัตร", "🔎 ข้อมูลพื้นฐาน", "📈 กราฟราคา",
-    "📊 เปรียบเทียบผลตอบแทน")
+    "📊 เปรียบเทียบกราฟ")
 
 # หุ้นที่เลือก (sel_sym) ใช้ร่วมกันระหว่างแท็บข้อมูลพื้นฐานกับแท็บกราฟ
 ss = st.session_state
@@ -708,26 +709,6 @@ with tab1:
 # ---------------- Compare ----------------
 with tab2:
     if getattr(tab2, "open", True):  # วาดเฉพาะตอนเปิดแท็บนี้
-        picks = st.multiselect("เลือกสินทรัพย์ที่จะเปรียบเทียบ (เริ่มต้น = 100)", all_syms, default=watchlist[:4])
-        if picks:
-            series = {}
-            for s in picks:
-                h = get_history(s, period, interval)
-                if not h.empty:
-                    series[s] = h["Close"]
-            if series:
-                # ตัด timezone ให้ index ต่างตลาดต่อกันได้
-                comb = pd.DataFrame({k: v.tz_localize(None) if v.index.tz is not None else v
-                                     for k, v in series.items()}).sort_index().ffill()
-                norm = comb.div(comb.bfill().iloc[0]) * 100
-                fig2 = go.Figure()
-                for s in norm.columns:
-                    fig2.add_trace(go.Scatter(x=norm.index, y=norm[s], name=names.get(s, s), mode="lines"))
-                fig2.add_hline(y=100, line_dash="dot", line_color="gray")
-                fig2.update_layout(height=520, hovermode="x unified", margin=dict(l=10, r=10, t=30, b=10),
-                                   yaxis_title="ดัชนี (เริ่ม = 100)", legend=dict(orientation="h", y=1.05))
-                st.plotly_chart(fig2, width="stretch")
-                perf = (norm.iloc[-1] - 100).sort_values(ascending=False).rename("ผลตอบแทน %").to_frame()
-                st.dataframe(perf.style.format("{:+.2f}%"), width="stretch")
+        render_compare_tab(all_syms, watchlist, names, get_history)
 
     st.caption("ข้อมูลจาก Yahoo Finance ผ่าน yfinance · อาจดีเลย์ตามตลาด · เพื่อการศึกษา ไม่ใช่คำแนะนำการลงทุน")
