@@ -1153,7 +1153,7 @@ def _detail(t: pd.DataFrame, px: dict, sym: str, asof=None, anchor: str = None):
     if anchor:
         st.markdown(f"<div id='{anchor}' style='scroll-margin-top:64px'></div>", unsafe_allow_html=True)
     lw_chart(full, ma=(10, 50, 200), ma_kind="EMA", events=ev, keys=DEFAULT_MARKERS, height=420, visible_bars=180,
-             extra_lines=xl, extra_marks=xm)
+             extra_lines=xl, extra_marks=xm, watermark=sym)
     st.caption("ซูมด้วยล้อเมาส์ · ลากเพื่อเลื่อน · 💪 เข้ากลุ่มแข็งแกร่ง · ซื้อ/ขาย = ผลอ่านเปลี่ยน · "
                "A/C = สูตรที่ทดสอบแล้วชนะตลาดใน 20 วัน")
 
