@@ -17,3 +17,5 @@ date,yahoo,symbol,groups,verdict,score,spec,box,dir,mom,mom_rank,price
 2026-12-07,^VIX,^VIX,strong,ซื้อ,4,73,G,PB,0.5145,31.0,23.26
 2026-12-07,SQQQ,SQQQ,watch|star,ถือ,3,58,RG,PB,-0.2172,459.0,46.92
 2026-12-08,SQQQ,SQQQ,watch,ถือ,2,48,RG,PB,-0.2377,461.0,45.7
+2026-12-10,SQQQ,SQQQ,watch|star,ถือ,3,65,RG,V,-0.3059,474.0,49.2
+2026-12-10,^VIX,^VIX,strong,ถือ,3,63,G,PB,0.1112,284.0,26.23

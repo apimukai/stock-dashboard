@@ -1,5 +1,4 @@
 date,yahoo,groups
-2026-10-14,__day__,
 2026-10-15,__day__,
 2026-10-16,__day__,
 2026-10-19,__day__,
@@ -39,7 +38,7 @@ date,yahoo,groups
 2026-12-07,__day__,
 2026-12-08,__day__,
 2026-12-09,__day__,
-2026-10-14,NBIS,mom
+2026-12-10,__day__,
 2026-10-15,NBIS,mom
 2026-10-16,NBIS,mom
 2026-10-19,NBIS,mom
@@ -79,7 +78,7 @@ date,yahoo,groups
 2026-12-07,NBIS,mom
 2026-12-08,NBIS,mom
 2026-12-09,NBIS,pass|mom
-2026-10-14,CRWV,mom
+2026-12-10,NBIS,mom
 2026-10-15,CRWV,mom
 2026-10-16,CRWV,mom
 2026-10-19,CRWV,mom
@@ -119,7 +118,7 @@ date,yahoo,groups
 2026-12-07,CRWV,mom
 2026-12-08,CRWV,mom
 2026-12-09,CRWV,mom
-2026-10-14,SMH,mom
+2026-12-10,CRWV,mom
 2026-10-15,SMH,mom
 2026-10-16,SMH,mom
 2026-10-19,SMH,mom
@@ -159,7 +158,7 @@ date,yahoo,groups
 2026-12-07,SMH,mom
 2026-12-08,SMH,mom
 2026-12-09,SMH,mom
-2026-10-14,QQQ,pass|mom
+2026-12-10,SMH,mom
 2026-10-15,QQQ,mom
 2026-10-16,QQQ,mom
 2026-10-19,QQQ,mom
@@ -199,7 +198,7 @@ date,yahoo,groups
 2026-12-07,QQQ,mom
 2026-12-08,QQQ,mom
 2026-12-09,QQQ,mom
-2026-10-14,SQQQ,pass|mom
+2026-12-10,QQQ,mom
 2026-10-15,SQQQ,pass|mom
 2026-10-16,SQQQ,pass|mom|watch|star
 2026-10-19,SQQQ,pass|mom|star
@@ -239,7 +238,7 @@ date,yahoo,groups
 2026-12-07,SQQQ,pass|mom|watch|star
 2026-12-08,SQQQ,pass|mom|watch
 2026-12-09,SQQQ,mom
-2026-10-14,JEPQ,mom
+2026-12-10,SQQQ,pass|mom|watch|star
 2026-10-15,JEPQ,mom
 2026-10-16,JEPQ,mom
 2026-10-19,JEPQ,mom
@@ -279,7 +278,7 @@ date,yahoo,groups
 2026-12-07,JEPQ,mom
 2026-12-08,JEPQ,mom
 2026-12-09,JEPQ,mom
-2026-10-14,SVIX,pass|mom
+2026-12-10,JEPQ,mom
 2026-10-15,SVIX,pass|mom
 2026-10-16,SVIX,mom
 2026-10-19,SVIX,pass|mom
@@ -319,7 +318,7 @@ date,yahoo,groups
 2026-12-07,SVIX,mom
 2026-12-08,SVIX,mom
 2026-12-09,SVIX,pass|mom
-2026-10-15,^VIX,pass|mom|watch|star
+2026-12-10,SVIX,mom
 2026-10-16,^VIX,pass|mom|strong|purple|star
 2026-10-19,^VIX,pass|mom|strong|purple|star
 2026-10-20,^VIX,pass|mom|strong|star
@@ -358,3 +357,4 @@ date,yahoo,groups
 2026-12-07,^VIX,pass|mom|strong
 2026-12-08,^VIX,pass|mom
 2026-12-09,^VIX,mom
+2026-12-10,^VIX,pass|mom|strong
