@@ -22,7 +22,16 @@ from world_markets import load_world, get_world, render_world, flag_url
 from index_fundamentals import render_index_fundamentals
 from sector_heatmap import render_sector_heatmap, clickable_table
 from history_backtest import render_history_tab
-from set_signals import render_signals_hub, fill_latest_from_hourly
+try:
+    from set_signals import render_signals_hub, fill_latest_from_hourly
+except ImportError:  # Streamlit Cloud อาจยังถือโมดูลเก่าไว้หลังอัปเดตโค้ด -> โหลดใหม่ (รวมโมดูลที่พึ่งพากัน)
+    import importlib
+    import tv_chart as _tv
+    import set_signals as _ss
+    import compare_charts as _cc
+    for _m in (_tv, _ss, _cc):
+        importlib.reload(_m)
+    from set_signals import render_signals_hub, fill_latest_from_hourly
 from market_mood import render_mood_tab
 from market_allocation import render_allocation_tab
 from mobile_ui import apply_mobile_ui
