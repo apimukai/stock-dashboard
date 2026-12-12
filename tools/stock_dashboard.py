@@ -22,7 +22,7 @@ from world_markets import load_world, get_world, render_world, flag_url
 from index_fundamentals import render_index_fundamentals
 from sector_heatmap import render_sector_heatmap, clickable_table
 from history_backtest import render_history_tab
-from set_signals import render_signals_hub
+from set_signals import render_signals_hub, fill_latest_from_hourly
 from market_mood import render_mood_tab
 from market_allocation import render_allocation_tab
 from mobile_ui import apply_mobile_ui
@@ -145,6 +145,8 @@ def get_history(sym: str, period: str, interval: str) -> pd.DataFrame:
     df = yf.Ticker(sym).history(period=period, interval=interval, auto_adjust=False)
     if not df.empty:
         df = df[["Open", "High", "Low", "Close", "Volume"]].dropna(subset=["Close"])
+    if interval == "1d" and len(df) >= 5:  # Yahoo บางวันไม่มีแท่งรายวันของวันล่าสุด -> เติมจากแท่งรายชั่วโมง
+        df = fill_latest_from_hourly({sym: df})[sym]
     # Yahoo ให้แท่งรายวันของ ^SET.BK แค่วันล่าสุด -> สร้างแท่งเทียนจากแท่งรายชั่วโมง (ย้อนหลัง ~2 ปี)
     # แท่งรายเดือนของ Yahoo ก็ขาดช่วง -> เดือนที่มีแท่งรายวันใช้แท่งที่สร้างเอง เดือนก่อนหน้านั้นใช้ของ Yahoo
     if interval in ("1d", "1wk") and len(df) < 5 or interval == "1mo" and sym in NO_DAILY_HISTORY:
