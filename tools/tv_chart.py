@@ -381,7 +381,7 @@ const fsBtn = document.getElementById('fs');
 function layout() {{  // ตรวจความกว้างจอทุกครั้งที่ขนาดเปลี่ยน (เช่นหมุนมือถือ)
   const s = isSmall();
   H = hOf();
-  if (window.frameElement && !isFull()) window.frameElement.style.height = (H + 8) + 'px';
+  if (window.frameElement && !isFull()) {{ const _f = window.frameElement, _p = _f.parentElement; _f.style.height = (H + 8) + 'px'; if (_p && _p.classList.contains('stElementContainer')) {{ _p.style.height = (H + 8) + 'px'; _p.style.flexBasis = (H + 8) + 'px'; }} }}
   leg.style.fontSize = s ? '10px' : '12px';  // มือถือ: ตัวหนังสือเล็กลง และย้ายปุ่มเต็มจอไปมุมล่างซ้าย
   Object.assign(fsBtn.style, s ? {{ top: 'auto', bottom: '34px', right: 'auto', left: '6px' }}
                                : {{ top: '4px', bottom: 'auto', right: '62px', left: 'auto' }});
@@ -511,6 +511,6 @@ const label = () => {{ fsBtn.textContent = isFull() ? '✕ ออกจากเ
 fsBtn.onclick = async () => {{ await FS.toggle(); setTimeout(label, 250); }};
 window.addEventListener('resize', () => setTimeout(label, 50));
 // จอมือถือ: กรอบเตี้ยลง (วิดเจ็ตขยายตามกรอบอยู่แล้ว)
-try {{ if (window.parent.innerWidth <= 640 && window.frameElement) window.frameElement.style.height = '480px'; }} catch (e) {{}}
+try {{ if (window.parent.innerWidth <= 640 && window.frameElement) {{ const _f = window.frameElement, _p = _f.parentElement; _f.style.height = '480px'; if (_p && _p.classList.contains('stElementContainer')) {{ _p.style.height = '480px'; _p.style.flexBasis = '480px'; }} }} }} catch (e) {{}}
 </script>"""
     st.iframe(html, height=height + 10)

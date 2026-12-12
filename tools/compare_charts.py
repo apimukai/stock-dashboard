@@ -293,7 +293,7 @@ function layout() {{
   G.style.gridTemplateColumns = one ? '' : `repeat(${{items.length >= 5 && wide >= 1400 ? 3 : 2}},minmax(0,1fr))`;
   const h = small() ? 260 : P.h;
   items.forEach(A => A.chart.applyOptions({{ width: A.el.clientWidth, height: h }}));
-  if (window.frameElement && !FS.isFull()) window.frameElement.style.height = (document.body.scrollHeight + 4) + 'px';
+  if (window.frameElement && !FS.isFull()) {{ const _f = window.frameElement, _p = _f.parentElement; _f.style.height = (document.body.scrollHeight + 4) + 'px'; if (_p && _p.classList.contains('stElementContainer')) {{ _p.style.height = (document.body.scrollHeight + 4) + 'px'; _p.style.flexBasis = (document.body.scrollHeight + 4) + 'px'; }} }}
 }}
 layout();
 setTimeout(layout, 60);

@@ -440,6 +440,63 @@ def _download(syms: tuple, period: str, min_len: int) -> dict:
     return out
 
 
+def _tz_of(sym: str) -> str:
+    return "Asia/Bangkok" if str(sym).upper().endswith(".BK") or sym == "^SET.BK" else "America/New_York"
+
+
+def fill_latest_from_hourly(out: dict, probe: bool = True) -> dict:
+    """Yahoo บางวันไม่มีแท่งรายวันของวันล่าสุด (เช่น หุ้นไทย 11 ธ.ค. 2026 มีแค่ 1 จาก 100 ตัว)
+    -> สร้างแท่งของวันที่ขาดจากแท่งรายชั่วโมง (เปิด/สูง/ต่ำ/ปิด/ปริมาณ) ต่อท้ายให้
+    วันล่าสุดที่ควรมี = วันล่าสุดของหุ้นตัวใดตัวหนึ่งในชุด หรือวันล่าสุดของแท่งรายชั่วโมง (probe หุ้นตัวแรก)"""
+    if not out:
+        return out
+    def _day(s, t):  # วันที่ของแท่ง (เวลาท้องถิ่นของตลาด ไม่มี tz)
+        t = pd.Timestamp(t)
+        return pd.Timestamp((t.tz_convert(_tz_of(s)) if t.tz is not None else t).date())
+    last = {s: _day(s, x.index[-1]) for s, x in out.items() if len(x)}
+    if not last:
+        return out
+    want = max(last.values())
+    if probe:
+        try:
+            s0 = max(last, key=lambda s: len(out[s]))
+            h = yf.Ticker(s0).history(period="5d", interval="60m", auto_adjust=False)
+            if len(h):
+                hi = h.index.tz_convert(_tz_of(s0)) if h.index.tz is not None else h.index
+                want = max(want, pd.Timestamp(hi[-1].date()))
+        except Exception:
+            pass
+    lag = tuple(s for s, d in last.items() if d < want)
+    if not lag:
+        return out
+    try:
+        h = yf.download(list(lag), period="5d", interval="60m", group_by="ticker", auto_adjust=False,
+                        progress=False, threads=True)
+    except Exception:
+        return out
+    for s in lag:
+        try:
+            x = h[s] if isinstance(h.columns, pd.MultiIndex) else h
+            x = x.dropna(subset=["Close"])
+        except KeyError:
+            continue
+        if x.empty:
+            continue
+        x.index = x.index.tz_convert(_tz_of(s)).tz_localize(None) if x.index.tz is not None else x.index
+        d = x.resample("D").agg({"Open": "first", "High": "max", "Low": "min", "Close": "last", "Volume": "sum"})
+        d = d.dropna(subset=["Close"])
+        d = d[d.index > last[s]]
+        if d.empty:
+            continue
+        base = out[s]
+        d["Adj Close"] = d["Close"]
+        if base.index.tz is not None:  # ให้ tz ตรงกับข้อมูลเดิม
+            d.index = d.index.tz_localize(base.index.tz) if str(base.index.tz) == _tz_of(s) \
+                else d.index.tz_localize(_tz_of(s)).tz_convert(base.index.tz)
+        out[s] = pd.concat([base, d[base.columns.intersection(d.columns)]]).sort_index()
+    return out
+
+
 @st.cache_data(ttl=12 * 3600, show_spinner="กำลังดึงราคาย้อนหลังของหุ้นทั้งชุด (ครั้งแรกอาจใช้เวลาราว 1–2 นาที) ...")
 def _prices_base(syms: tuple, period: str) -> dict:
     return _download(syms, period, 230)
@@ -448,7 +505,7 @@ def _prices_base(syms: tuple, period: str) -> dict:
 @st.cache_data(ttl=3600, show_spinner="กำลังดึงราคาล่าสุด ...")
 def _prices_recent(syms: tuple) -> tuple:
     """ราคา 5 วันล่าสุด (รวมแท่งของวันนี้ระหว่างตลาดเปิด) · ดึงใหม่ทุก 1 ชั่วโมง"""
-    return _download(syms, "5d", 1), pd.Timestamp.now(tz="Asia/Bangkok")
+    return fill_latest_from_hourly(_download(syms, "5d", 1)), pd.Timestamp.now(tz="Asia/Bangkok")
 
 
 def load_prices(syms: tuple, period: str = "10y") -> dict:
