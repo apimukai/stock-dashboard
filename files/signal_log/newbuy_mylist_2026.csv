@@ -3,3 +3,4 @@ date,yahoo,symbol,days,n_sup,mom_rank,best,price,score
 2026-11-20,^VIX,^VIX,2,2,461.0,False,35.89,5
 2026-11-25,^VIX,^VIX,1,1,336.0,False,28.29,4
 2026-12-07,^VIX,^VIX,1,1,31.0,False,23.26,4
+2026-12-15,SQQQ,SQQQ,1,1,482.0,False,50.69,4
