@@ -53,3 +53,6 @@ date,yahoo,symbol,groups,verdict,score,spec,box,dir,mom,mom_rank,price
 2026-12-14,XLC,XLC,star,รอ,2,-5,X,V,-0.0678,399.0,108.85
 2026-12-15,XLC,XLC,star,ไม่ซื้อ,-1,-15,X,V,-0.0559,394.0,107.98
 2026-12-16,XLRE,XLRE,strong,ถือ,2,40,G,SW,0.1198,245.0,43.76
+2026-12-17,XLC,XLC,strong|star,ซื้อ,6,75,G,V,-0.0865,401.0,111.145
+2026-12-17,XLRE,XLRE,strong,ถือ,3,50,G,SW,0.1129,249.0,44.22
+2026-12-17,XLK,XLK,star,รอ,1,15,RY,V,0.1511,213.0,165.5

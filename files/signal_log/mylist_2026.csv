@@ -26,3 +26,7 @@ date,yahoo,symbol,groups,verdict,score,spec,box,dir,mom,mom_rank,price
 2026-12-15,SQQQ,SQQQ,strong,ซื้อ,4,73,G,PB,-0.36,482.0,50.69
 2026-12-16,^VIX,^VIX,strong,รอ,1,43,B,LA,0.5092,37.0,23.77
 2026-12-16,CRWV,CRWV,star,รอ,1,10,-,V,-0.3106,471.0,47.16
+2026-12-17,QQQ,QQQ,star,รอ,3,15,RY,V,0.0789,276.0,667.538
+2026-12-17,CRWV,CRWV,star,รอ,1,15,RY,V,-0.2822,463.0,51.61
+2026-12-17,SMH,SMH,star,รอ,1,15,RY,V,0.3114,102.0,468.1
+2026-12-17,JEPQ,JEPQ,star,รอ,1,15,RY,V,0.0443,308.0,54.54
