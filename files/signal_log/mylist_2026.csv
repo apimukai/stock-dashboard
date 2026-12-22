@@ -34,3 +34,7 @@ date,yahoo,symbol,groups,verdict,score,spec,box,dir,mom,mom_rank,price
 2026-12-18,CRWV,CRWV,watch|star,ถือ,4,70,RG,V,-0.259,461.0,55.51
 2026-12-18,JEPQ,JEPQ,star,รอ,1,15,RY,V,0.0667,290.0,55.09
 2026-12-18,^VIX,^VIX,mom,ขาย / ลดสถานะ,-4,-67,X,LA,1.0199,10.0,17.39
+2026-12-21,QQQ,QQQ,strong|star,ซื้อ,4,50,G,V,0.064,272.0,677.99
+2026-12-21,CRWV,CRWV,watch|star,ถือ,3,35,RG,V,-0.3364,472.0,54.86
+2026-12-21,JEPQ,JEPQ,star,รอ,1,15,RY,V,0.0323,304.0,55.3
+2026-12-21,^VIX,^VIX,mom,ขาย / ลดสถานะ,-4,-67,X,LA,1.5636,5.0,17.0

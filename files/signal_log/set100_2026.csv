@@ -729,3 +729,48 @@ date,yahoo,symbol,groups,verdict,score,spec,box,dir,mom,mom_rank,price
 2026-12-18,IRPC.BK,IRPC,mom,ขาย / ลดสถานะ,-4,-50,X,DN,1.4935,5.0,2.04
 2026-12-18,PTTGC.BK,PTTGC,mom,ขาย / ลดสถานะ,-4,-50,X,DN,1.1118,9.0,37.9
 2026-12-18,SCGP.BK,SCGP,mom,ขาย / ลดสถานะ,-4,-80,X,DN,0.7781,15.0,24.1
+2026-12-21,TCAP.BK,TCAP,strong,ซื้อ,5,90,G,SW,0.4625,27.0,80.5
+2026-12-21,BEM.BK,BEM,strong,ซื้อ,5,80,G,UP,0.1606,63.0,6.78
+2026-12-21,MINT.BK,MINT,strong|star,ซื้อ,5,80,G,V,0.0106,77.0,23.7
+2026-12-21,LH.BK,LH,watch|star,ถือ,5,75,RG,V,0.0872,71.0,3.66
+2026-12-21,TFG.BK,TFG,pass|mom|strong|star,ซื้อ,5,60,G,V,1.1807,7.0,9.68
+2026-12-21,KCE.BK,KCE,pass|mom|strong|star,ซื้อ,4,80,G,V,1.5252,4.0,59.5
+2026-12-21,AP.BK,AP,strong,ซื้อ,4,75,B,UP,0.049,73.0,8.36
+2026-12-21,HANA.BK,HANA,pass|mom|strong,ซื้อ,4,73,G,PB,1.6546,2.0,45.6
+2026-12-21,BJC.BK,BJC,strong,ซื้อ,4,70,G,UP,0.3174,39.0,21.5
+2026-12-21,CBG.BK,CBG,strong,ซื้อ,4,70,G,UP,0.2707,48.0,66.0
+2026-12-21,GLOBAL.BK,GLOBAL,strong|star,ซื้อ,4,65,G,V,0.098,70.0,7.14
+2026-12-21,KTB.BK,KTB,pass|mom|strong,ถือ,3,65,G,SW,0.6646,16.0,43.2
+2026-12-21,TU.BK,TU,strong,ถือ,3,60,G,UP,0.0772,72.0,13.9
+2026-12-21,IVL.BK,IVL,strong|star,ถือ,3,55,G,V,0.4359,32.0,23.65
+2026-12-21,TRUE.BK,TRUE,strong|star,ถือ,3,55,G,V,0.2113,54.0,12.95
+2026-12-21,M.BK,M,watch|star,ถือ,3,50,RG,V,-0.0327,83.0,20.5
+2026-12-21,CK.BK,CK,strong|star,ถือ,3,40,G,V,0.4098,33.0,17.55
+2026-12-21,BGRIM.BK,BGRIM,strong,ถือ,2,45,B,DN,0.5084,22.0,20.0
+2026-12-21,GPSC.BK,GPSC,strong,ถือ,2,45,G,DN,0.4391,31.0,50.25
+2026-12-21,BAM.BK,BAM,watch|star,ถือ,2,35,RG,SW,-0.1282,93.0,6.36
+2026-12-21,BCPG.BK,BCPG,watch|star,ถือ,2,35,RG,SW,-0.0381,85.0,6.66
+2026-12-21,GST.BK,GST,star,รอ,2,15,RY,V,-0.0562,86.0,8.7
+2026-12-21,KTC.BK,KTC,watch,รอ,1,30,EYE,SW,0.3779,36.0,35.4
+2026-12-21,RCL.BK,RCL,watch,รอ,1,30,EYE,SW,0.5375,21.0,39.6
+2026-12-21,SIRI.BK,SIRI,watch,รอ,1,25,RG,SW,0.1835,60.0,1.43
+2026-12-21,PRM.BK,PRM,watch,รอ,1,15,EYE,SW,0.4672,26.0,8.62
+2026-12-21,PTT.BK,PTT,watch,รอ,1,15,EYE,SW,0.2829,41.0,37.9
+2026-12-21,DELTA.BK,DELTA,star,รอ,1,10,-,V,-0.1406,94.0,180.5
+2026-12-21,BA.BK,BA,watch,รอ,0,5,EYE,SW,0.4874,24.0,18.85
+2026-12-21,GULF.BK,GULF,pass|mom|watch,รอ,0,5,EYE,SW,0.5797,20.0,59.5
+2026-12-21,KKP.BK,KKP,pass|mom|watch,รอ,0,-5,EYE,DN,0.9488,10.0,107.0
+2026-12-21,CRC.BK,CRC,mom,รอ,0,-10,X,SW,0.7541,12.0,30.0
+2026-12-21,SPRC.BK,SPRC,mom,ไม่ซื้อ,-1,-20,X,SW,1.2911,6.0,12.55
+2026-12-21,STA.BK,STA,pass|mom,ไม่ซื้อ,-2,-5,-,DN,0.6301,18.0,18.3
+2026-12-21,GUNKUL.BK,GUNKUL,pass|mom|watch,ไม่ซื้อ,-2,-25,EYE,DN,1.573,3.0,4.38
+2026-12-21,AMATA.BK,AMATA,pass|mom,ไม่ซื้อ,-2,-27,-,LA,0.7435,13.0,25.0
+2026-12-21,IRPC.BK,IRPC,mom,ไม่ซื้อ,-2,-30,X,DN,1.3666,5.0,2.08
+2026-12-21,STECON.BK,STECON,pass|mom,ไม่ซื้อ,-2,-35,-,DN,2.0541,1.0,15.35
+2026-12-21,PLANB.BK,PLANB,mom,ไม่ซื้อ,-2,-40,X,DN,1.0091,8.0,7.44
+2026-12-21,BCP.BK,BCP,pass|mom,ไม่ซื้อ,-3,-15,-,DN,0.7839,11.0,40.2
+2026-12-21,PTTGC.BK,PTTGC,mom,ขาย / ลดสถานะ,-3,-40,X,DN,0.9791,9.0,37.8
+2026-12-21,AWC.BK,AWC,mom,ไม่ซื้อ,-3,-42,X,LA,0.6517,17.0,3.04
+2026-12-21,WHAUP.BK,WHAUP,mom,ขาย / ลดสถานะ,-3,-62,X,LA,0.7407,14.0,6.3
+2026-12-21,SCGP.BK,SCGP,mom,ขาย / ลดสถานะ,-3,-70,X,DN,0.6991,15.0,24.3
+2026-12-21,ERW.BK,ERW,mom,ขาย / ลดสถานะ,-4,-65,X,DN,0.5887,19.0,3.24

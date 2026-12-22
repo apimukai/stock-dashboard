@@ -1,5 +1,4 @@
 date,yahoo,groups
-2026-10-23,__day__,
 2026-10-26,__day__,
 2026-10-27,__day__,
 2026-10-28,__day__,
@@ -39,7 +38,7 @@ date,yahoo,groups
 2026-12-16,__day__,
 2026-12-17,__day__,
 2026-12-18,__day__,
-2026-10-23,NBIS,mom
+2026-12-21,__day__,
 2026-10-26,NBIS,mom
 2026-10-27,NBIS,mom
 2026-10-28,NBIS,pass|mom|watch
@@ -79,7 +78,7 @@ date,yahoo,groups
 2026-12-16,NBIS,pass|mom
 2026-12-17,NBIS,pass|mom
 2026-12-18,NBIS,pass|mom
-2026-10-23,CRWV,mom
+2026-12-21,NBIS,pass|mom
 2026-10-26,CRWV,mom
 2026-10-27,CRWV,mom
 2026-10-28,CRWV,pass|mom
@@ -119,7 +118,7 @@ date,yahoo,groups
 2026-12-16,CRWV,pass|mom|star
 2026-12-17,CRWV,pass|mom|star
 2026-12-18,CRWV,pass|mom|watch|star
-2026-10-23,SMH,mom
+2026-12-21,CRWV,pass|mom|watch|star
 2026-10-26,SMH,mom
 2026-10-27,SMH,pass|mom|watch
 2026-10-28,SMH,pass|mom|watch
@@ -159,7 +158,7 @@ date,yahoo,groups
 2026-12-16,SMH,pass|mom
 2026-12-17,SMH,pass|mom|star
 2026-12-18,SMH,pass|mom
-2026-10-23,QQQ,mom
+2026-12-21,SMH,pass|mom
 2026-10-26,QQQ,mom
 2026-10-27,QQQ,pass|mom|watch
 2026-10-28,QQQ,pass|mom|strong
@@ -199,7 +198,7 @@ date,yahoo,groups
 2026-12-16,QQQ,mom
 2026-12-17,QQQ,pass|mom|star
 2026-12-18,QQQ,pass|mom|strong|star
-2026-10-23,SQQQ,pass|mom|watch|star
+2026-12-21,QQQ,pass|mom|strong|star
 2026-10-26,SQQQ,pass|mom
 2026-10-27,SQQQ,mom
 2026-10-28,SQQQ,mom
@@ -239,7 +238,7 @@ date,yahoo,groups
 2026-12-16,SQQQ,pass|mom
 2026-12-17,SQQQ,mom
 2026-12-18,SQQQ,mom
-2026-10-23,JEPQ,mom
+2026-12-21,SQQQ,mom
 2026-10-26,JEPQ,mom
 2026-10-27,JEPQ,pass|mom|watch
 2026-10-28,JEPQ,pass|mom|strong
@@ -279,7 +278,7 @@ date,yahoo,groups
 2026-12-16,JEPQ,mom
 2026-12-17,JEPQ,pass|mom|star
 2026-12-18,JEPQ,pass|mom|star
-2026-10-23,SVIX,mom
+2026-12-21,JEPQ,pass|mom|star
 2026-10-26,SVIX,mom
 2026-10-27,SVIX,mom
 2026-10-28,SVIX,pass|mom|strong
@@ -319,7 +318,7 @@ date,yahoo,groups
 2026-12-16,SVIX,mom
 2026-12-17,SVIX,pass|mom
 2026-12-18,SVIX,pass|mom
-2026-10-26,^VIX,pass|mom|strong
+2026-12-21,SVIX,pass|mom
 2026-10-27,^VIX,pass|mom
 2026-10-28,^VIX,mom
 2026-10-29,^VIX,mom
@@ -358,3 +357,4 @@ date,yahoo,groups
 2026-12-16,^VIX,pass|mom|strong
 2026-12-17,^VIX,mom
 2026-12-18,^VIX,mom
+2026-12-21,^VIX,mom
