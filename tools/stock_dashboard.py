@@ -49,7 +49,7 @@ PRICES_CSV = os.path.join(HERE, "..", "files", "assets_prices.csv")
 SET100_CSV = os.path.join(HERE, "..", "files", "set100.csv")  # รายชื่อจาก set.or.th อัปเดตทุก ม.ค./ก.ค.
 US_CSV = os.path.join(HERE, "..", "files", "us_indices.csv")  # สร้างด้วย tools/fetch_us_lists.py
 
-DEFAULT_WATCHLIST = ["^GSPC", "^IXIC", "^SET.BK", "NVDA", "AAPL", "MSFT", "TSLA", "NBIS", "CRWV", "ANT", "DRAM", "RAM", "SVIX", "^VIX", "SMH", "QQQ", "SQQQ", "JEPQ",
+DEFAULT_WATCHLIST = ["^GSPC", "^IXIC", "^SET.BK", "NVDA", "AAPL", "MSFT", "TSLA", "NBIS", "CRWV", "ANT", "DRAM", "RAM", "SVIX", "^VIX", "SMH", "QQQ", "SQQQ", "JEPQ", "FINNO.BK",
                      "XLK", "XLC", "XLY", "XLP", "XLF", "XLV", "XLI", "XLE", "XLB", "XLRE", "XLU",
                      "GC=F", "BTC-USD", "THB=X"]
 
@@ -402,6 +402,7 @@ SECTOR_ETFS = {
     "XLU": "กลุ่มสาธารณูปโภค (Utilities)",
 }
 all_syms = list(dict.fromkeys(watchlist + list(world["yahoo"]) + list(SECTOR_ETFS) + list(set100["yahoo"]) + list(us["yahoo"])))
+names.setdefault("FINNO.BK", "ฟินโนมีนา")  # เข้าตลาด 23/12/2026 ยังไม่อยู่ใน SET100
 names.update({k: f"SPDR ETF · {v}" for k, v in SECTOR_ETFS.items()})
 names.update({r.yahoo: r.name for r in us.itertuples()})
 names.update({r.yahoo: f"{r.country} · {r.index_name}" for r in world.itertuples()})
