@@ -7,3 +7,4 @@ date,yahoo,symbol,days,n_sup,mom_rank,best,price,score
 2026-12-18,QQQ,QQQ,1,2,259.0,False,677.8,5
 2026-12-21,QQQ,QQQ,2,1,272.0,False,677.99,4
 2026-12-23,QQQ,QQQ,1,1,281.0,False,677.26,4
+2026-12-24,QQQ,QQQ,2,3,308.0,False,680.84,5
