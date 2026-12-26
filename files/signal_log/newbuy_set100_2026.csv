@@ -158,3 +158,6 @@ date,yahoo,symbol,days,n_sup,mom_rank,best,price,score
 2026-12-24,SIRI.BK,SIRI,1,2,67.0,False,1.44,4
 2026-12-24,TRUE.BK,TRUE,1,1,54.0,False,13.15,4
 2026-12-24,TU.BK,TU,1,1,72.0,False,14.3,4
+2026-12-25,KCE.BK,KCE,1,1,3.0,False,60.75,4
+2026-12-25,LH.BK,LH,2,3,73.0,False,3.72,6
+2026-12-25,MRDIYT.BK,MRDIYT,2,2,86.0,False,9.02,4
