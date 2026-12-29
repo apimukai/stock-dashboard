@@ -20,3 +20,5 @@ date,yahoo,symbol,days,n_sup,mom_rank,best,price,score
 2026-12-24,XLC,XLC,3,3,395.0,False,118.03,6
 2026-12-24,XLI,XLI,1,2,299.0,False,169.66,4
 2026-12-24,XLRE,XLRE,1,2,239.0,False,45.17,4
+2026-12-28,XLE,XLE,1,1,54.0,False,62.3,4
+2026-12-28,XLRE,XLRE,2,2,241.0,False,45.18,4

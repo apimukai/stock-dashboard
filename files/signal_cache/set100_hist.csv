@@ -1,5 +1,4 @@
 date,yahoo,groups
-2026-09-25,__day__,
 2026-09-28,__day__,
 2026-09-29,__day__,
 2026-09-30,__day__,
@@ -59,12 +58,13 @@ date,yahoo,groups
 2026-12-23,__day__,
 2026-12-24,__day__,
 2026-12-25,__day__,
+2026-12-28,__day__,
 2026-11-11,ADVANC.BK,watch|star
 2026-11-16,ADVANC.BK,watch
 2026-12-22,ADVANC.BK,watch|star
 2026-12-23,ADVANC.BK,watch|star
 2026-12-24,ADVANC.BK,watch
-2026-09-25,AMATA.BK,pass|mom|strong
+2026-12-28,ADVANC.BK,watch
 2026-09-28,AMATA.BK,pass|mom|strong
 2026-09-29,AMATA.BK,pass|mom
 2026-09-30,AMATA.BK,pass|mom
@@ -124,7 +124,7 @@ date,yahoo,groups
 2026-12-23,AMATA.BK,pass|mom
 2026-12-24,AMATA.BK,mom
 2026-12-25,AMATA.BK,mom
-2026-09-25,AOT.BK,pass|mom|watch
+2026-12-28,AMATA.BK,mom
 2026-09-28,AOT.BK,pass|mom|strong
 2026-09-29,AOT.BK,mom
 2026-10-05,AOT.BK,mom
@@ -180,7 +180,6 @@ date,yahoo,groups
 2026-11-10,AURA.BK,strong
 2026-11-11,AURA.BK,strong
 2026-11-12,AURA.BK,watch
-2026-09-25,AWC.BK,strong
 2026-09-28,AWC.BK,strong
 2026-09-29,AWC.BK,strong
 2026-09-30,AWC.BK,star
@@ -219,7 +218,7 @@ date,yahoo,groups
 2026-12-21,AWC.BK,mom
 2026-12-22,AWC.BK,mom
 2026-12-25,AWC.BK,mom
-2026-09-25,BA.BK,strong|purple|star
+2026-12-28,AWC.BK,mom
 2026-09-28,BA.BK,strong|purple|star
 2026-09-29,BA.BK,strong|purple|star
 2026-09-30,BA.BK,strong|purple|star
@@ -252,14 +251,13 @@ date,yahoo,groups
 2026-12-23,BA.BK,strong
 2026-12-24,BA.BK,strong
 2026-12-25,BA.BK,strong
-2026-09-25,BAM.BK,watch
+2026-12-28,BA.BK,strong
 2026-11-11,BAM.BK,watch|star
 2026-12-11,BAM.BK,watch|star
 2026-12-14,BAM.BK,watch
 2026-12-21,BAM.BK,watch|star
 2026-12-22,BAM.BK,watch|star
 2026-12-24,BAM.BK,watch|star
-2026-12-25,BANPU.BK,mom
 2026-10-15,BBL.BK,watch
 2026-10-26,BBL.BK,watch
 2026-10-27,BBL.BK,watch
@@ -277,7 +275,7 @@ date,yahoo,groups
 2026-12-23,BBL.BK,strong
 2026-12-24,BBL.BK,strong
 2026-12-25,BBL.BK,strong
-2026-09-25,BCH.BK,strong|star
+2026-12-28,BBL.BK,strong
 2026-09-28,BCH.BK,strong|purple|star
 2026-09-29,BCH.BK,strong|purple|star
 2026-10-05,BCH.BK,strong
@@ -309,7 +307,6 @@ date,yahoo,groups
 2026-12-11,BCH.BK,strong
 2026-12-14,BCH.BK,strong
 2026-12-15,BCH.BK,strong
-2026-09-25,BCP.BK,pass|mom
 2026-09-28,BCP.BK,pass|mom
 2026-09-29,BCP.BK,pass|mom
 2026-09-30,BCP.BK,mom
@@ -368,6 +365,7 @@ date,yahoo,groups
 2026-12-23,BCP.BK,mom
 2026-12-24,BCP.BK,mom
 2026-12-25,BCP.BK,mom
+2026-12-28,BCP.BK,mom
 2026-10-26,BCPG.BK,watch|star
 2026-11-04,BCPG.BK,watch|star
 2026-11-05,BCPG.BK,watch|star
@@ -375,7 +373,6 @@ date,yahoo,groups
 2026-12-21,BCPG.BK,watch|star
 2026-12-22,BCPG.BK,watch|star
 2026-12-24,BCPG.BK,watch
-2026-09-25,BDMS.BK,strong
 2026-10-21,BDMS.BK,watch|star
 2026-10-26,BDMS.BK,strong
 2026-10-27,BDMS.BK,strong
@@ -435,7 +432,6 @@ date,yahoo,groups
 2026-12-23,BEM.BK,strong
 2026-12-24,BEM.BK,strong
 2026-12-25,BEM.BK,strong
-2026-09-25,BGRIM.BK,strong
 2026-09-28,BGRIM.BK,strong
 2026-10-07,BGRIM.BK,strong
 2026-10-08,BGRIM.BK,strong
@@ -467,7 +463,6 @@ date,yahoo,groups
 2026-12-23,BGRIM.BK,mom
 2026-12-24,BGRIM.BK,mom
 2026-12-25,BGRIM.BK,mom
-2026-09-25,BH.BK,strong
 2026-10-15,BH.BK,watch
 2026-10-19,BH.BK,watch
 2026-10-20,BH.BK,watch
@@ -491,7 +486,6 @@ date,yahoo,groups
 2026-12-14,BH.BK,watch
 2026-12-17,BH.BK,watch
 2026-12-18,BH.BK,watch
-2026-09-25,BJC.BK,strong|purple|star
 2026-09-28,BJC.BK,strong|purple|star
 2026-09-29,BJC.BK,strong|purple|star
 2026-09-30,BJC.BK,star
@@ -574,7 +568,6 @@ date,yahoo,groups
 2026-12-14,BTG.BK,strong|star
 2026-12-15,BTG.BK,strong|star
 2026-12-18,BTG.BK,strong|star
-2026-09-25,CBG.BK,strong|star
 2026-09-28,CBG.BK,strong
 2026-10-06,CBG.BK,strong
 2026-10-07,CBG.BK,strong
@@ -618,7 +611,7 @@ date,yahoo,groups
 2026-12-23,CBG.BK,strong
 2026-12-24,CBG.BK,strong
 2026-12-25,CBG.BK,strong
-2026-09-25,CCET.BK,strong
+2026-12-28,CBG.BK,strong
 2026-09-28,CCET.BK,strong
 2026-09-29,CCET.BK,strong
 2026-10-01,CCET.BK,pass|mom
@@ -641,7 +634,6 @@ date,yahoo,groups
 2026-11-26,CCET.BK,mom
 2026-12-15,CCET.BK,mom
 2026-12-17,CCET.BK,mom
-2026-09-25,CENTEL.BK,strong
 2026-09-28,CENTEL.BK,strong
 2026-09-29,CENTEL.BK,strong
 2026-10-01,CENTEL.BK,strong
@@ -668,7 +660,6 @@ date,yahoo,groups
 2026-12-11,CENTEL.BK,star
 2026-12-14,CENTEL.BK,star
 2026-12-15,CENTEL.BK,star
-2026-09-25,CHG.BK,strong|star
 2026-09-28,CHG.BK,star
 2026-10-06,CHG.BK,watch|star
 2026-10-07,CHG.BK,strong
@@ -703,7 +694,6 @@ date,yahoo,groups
 2026-12-08,CHG.BK,strong
 2026-12-09,CHG.BK,strong
 2026-12-11,CHG.BK,strong
-2026-09-25,CK.BK,watch
 2026-09-28,CK.BK,watch
 2026-09-29,CK.BK,strong
 2026-09-30,CK.BK,strong
@@ -736,7 +726,6 @@ date,yahoo,groups
 2026-12-23,CK.BK,strong|star
 2026-12-24,CK.BK,star
 2026-12-25,CK.BK,star
-2026-09-25,COM7.BK,strong|purple|star
 2026-09-28,COM7.BK,strong|purple|star
 2026-10-02,COM7.BK,strong
 2026-10-05,COM7.BK,strong
@@ -819,7 +808,7 @@ date,yahoo,groups
 2026-12-22,CPN.BK,strong
 2026-12-24,CPN.BK,strong
 2026-12-25,CPN.BK,strong
-2026-09-25,CRC.BK,strong
+2026-12-28,CPN.BK,strong
 2026-09-28,CRC.BK,strong
 2026-10-02,CRC.BK,strong
 2026-10-05,CRC.BK,strong
@@ -873,7 +862,7 @@ date,yahoo,groups
 2026-12-23,CRC.BK,mom
 2026-12-24,CRC.BK,mom
 2026-12-25,CRC.BK,mom
-2026-09-25,DELTA.BK,pass|mom|watch
+2026-12-28,CRC.BK,mom
 2026-09-28,DELTA.BK,watch
 2026-09-29,DELTA.BK,watch
 2026-10-01,DELTA.BK,watch
@@ -886,6 +875,7 @@ date,yahoo,groups
 2026-10-12,DELTA.BK,mom|star
 2026-12-21,DELTA.BK,star
 2026-12-25,DELTA.BK,star
+2026-12-28,DELTA.BK,star
 2026-10-02,DOHOME.BK,watch|star
 2026-10-05,DOHOME.BK,star
 2026-11-05,DOHOME.BK,watch|star
@@ -896,6 +886,7 @@ date,yahoo,groups
 2026-12-03,EA.BK,star
 2026-12-24,EA.BK,watch|star
 2026-12-25,EA.BK,watch|star
+2026-12-28,EA.BK,watch|star
 2026-10-20,EGCO.BK,watch
 2026-10-21,EGCO.BK,strong|star
 2026-10-22,EGCO.BK,strong|purple|star
@@ -947,6 +938,7 @@ date,yahoo,groups
 2026-12-18,ERW.BK,mom
 2026-12-21,ERW.BK,mom
 2026-12-25,ERW.BK,mom
+2026-12-28,ERW.BK,mom
 2026-09-28,GFPT.BK,strong
 2026-10-01,GFPT.BK,strong
 2026-10-02,GFPT.BK,strong
@@ -987,6 +979,7 @@ date,yahoo,groups
 2026-12-21,GLOBAL.BK,strong|star
 2026-12-22,GLOBAL.BK,strong|star
 2026-12-24,GLOBAL.BK,star
+2026-12-28,GLOBAL.BK,star
 2026-09-28,GPSC.BK,watch
 2026-10-02,GPSC.BK,watch
 2026-10-05,GPSC.BK,strong
@@ -1031,6 +1024,7 @@ date,yahoo,groups
 2026-12-21,GST.BK,star
 2026-12-22,GST.BK,star
 2026-12-23,GST.BK,star
+2026-12-28,GST.BK,star
 2026-10-09,GULF.BK,watch
 2026-10-12,GULF.BK,watch
 2026-10-14,GULF.BK,strong
@@ -1060,7 +1054,7 @@ date,yahoo,groups
 2026-12-22,GULF.BK,pass|mom|watch
 2026-12-23,GULF.BK,pass|mom|watch
 2026-12-24,GULF.BK,pass|mom|watch
-2026-09-25,GUNKUL.BK,pass|mom|strong|purple|star
+2026-12-28,GULF.BK,mom
 2026-09-28,GUNKUL.BK,pass|mom|strong|purple|star
 2026-09-29,GUNKUL.BK,pass|mom|strong|purple|star
 2026-09-30,GUNKUL.BK,pass|mom
@@ -1120,7 +1114,7 @@ date,yahoo,groups
 2026-12-23,GUNKUL.BK,mom
 2026-12-24,GUNKUL.BK,mom
 2026-12-25,GUNKUL.BK,mom
-2026-09-25,HANA.BK,pass|mom|strong|star
+2026-12-28,GUNKUL.BK,mom
 2026-09-28,HANA.BK,pass|mom|strong|star
 2026-09-29,HANA.BK,pass|mom|strong|star
 2026-09-30,HANA.BK,pass|mom|strong|star
@@ -1180,6 +1174,7 @@ date,yahoo,groups
 2026-12-23,HANA.BK,pass|mom|watch
 2026-12-24,HANA.BK,mom
 2026-12-25,HANA.BK,pass|mom|strong
+2026-12-28,HANA.BK,mom
 2026-09-29,HMPRO.BK,watch
 2026-10-02,HMPRO.BK,strong|purple|star
 2026-10-05,HMPRO.BK,strong|purple|star
@@ -1199,7 +1194,6 @@ date,yahoo,groups
 2026-12-17,HMPRO.BK,watch
 2026-12-24,HMPRO.BK,watch|star
 2026-12-25,HMPRO.BK,watch|star
-2026-09-25,ICHI.BK,watch
 2026-09-28,ICHI.BK,watch
 2026-10-22,ICHI.BK,strong
 2026-10-26,ICHI.BK,strong|star
@@ -1235,7 +1229,6 @@ date,yahoo,groups
 2026-12-15,ICHI.BK,strong
 2026-12-17,ICHI.BK,strong
 2026-12-18,ICHI.BK,strong
-2026-09-25,IRPC.BK,pass|mom|strong
 2026-09-28,IRPC.BK,pass|mom|strong
 2026-09-29,IRPC.BK,pass|mom
 2026-09-30,IRPC.BK,pass|mom
@@ -1295,6 +1288,7 @@ date,yahoo,groups
 2026-12-23,IRPC.BK,mom
 2026-12-24,IRPC.BK,pass|mom
 2026-12-25,IRPC.BK,pass|mom
+2026-12-28,IRPC.BK,pass|mom|watch
 2026-10-06,IVL.BK,strong
 2026-10-07,IVL.BK,strong
 2026-10-09,IVL.BK,strong
@@ -1306,7 +1300,7 @@ date,yahoo,groups
 2026-12-23,IVL.BK,star
 2026-12-24,IVL.BK,star
 2026-12-25,IVL.BK,star
-2026-09-25,JMART.BK,watch
+2026-12-28,IVL.BK,star
 2026-10-12,JMART.BK,watch
 2026-10-14,JMART.BK,strong
 2026-10-15,JMART.BK,strong
@@ -1368,7 +1362,7 @@ date,yahoo,groups
 2026-12-23,KBANK.BK,strong
 2026-12-24,KBANK.BK,strong
 2026-12-25,KBANK.BK,strong
-2026-09-25,KCE.BK,pass|mom|strong
+2026-12-28,KBANK.BK,strong
 2026-09-28,KCE.BK,pass|mom|strong
 2026-09-29,KCE.BK,pass|mom|strong
 2026-09-30,KCE.BK,pass|mom|strong
@@ -1428,7 +1422,7 @@ date,yahoo,groups
 2026-12-23,KCE.BK,pass|mom|strong|star
 2026-12-24,KCE.BK,pass|mom|watch
 2026-12-25,KCE.BK,pass|mom|strong|star
-2026-09-25,KKP.BK,pass|mom
+2026-12-28,KCE.BK,pass|mom|strong
 2026-09-28,KKP.BK,pass|mom
 2026-09-29,KKP.BK,pass|mom
 2026-09-30,KKP.BK,mom
@@ -1488,7 +1482,7 @@ date,yahoo,groups
 2026-12-23,KKP.BK,pass|mom|watch
 2026-12-24,KKP.BK,pass|mom|watch
 2026-12-25,KKP.BK,pass|mom|watch
-2026-09-25,KTB.BK,pass|mom
+2026-12-28,KKP.BK,pass|mom|watch
 2026-09-28,KTB.BK,pass|mom
 2026-09-29,KTB.BK,pass|mom
 2026-09-30,KTB.BK,mom
@@ -1545,6 +1539,7 @@ date,yahoo,groups
 2026-12-23,KTB.BK,pass|mom|strong
 2026-12-24,KTB.BK,pass|mom|strong|purple|star
 2026-12-25,KTB.BK,pass|mom|strong|purple|star
+2026-12-28,KTB.BK,pass|mom|strong
 2026-10-08,KTC.BK,watch
 2026-10-12,KTC.BK,watch
 2026-10-14,KTC.BK,watch
@@ -1577,6 +1572,7 @@ date,yahoo,groups
 2026-12-23,KTC.BK,strong
 2026-12-24,KTC.BK,strong
 2026-12-25,KTC.BK,strong
+2026-12-28,KTC.BK,strong
 2026-10-22,LH.BK,watch|star
 2026-10-26,LH.BK,watch|star
 2026-11-16,LH.BK,watch|star
@@ -1596,6 +1592,7 @@ date,yahoo,groups
 2026-12-23,LH.BK,star
 2026-12-24,LH.BK,strong|star
 2026-12-25,LH.BK,strong|star
+2026-12-28,LH.BK,strong|star
 2026-10-27,M.BK,watch|star
 2026-12-04,M.BK,watch|star
 2026-12-08,M.BK,watch|star
@@ -1609,6 +1606,7 @@ date,yahoo,groups
 2026-12-22,M.BK,watch
 2026-12-23,M.BK,watch|star
 2026-12-24,M.BK,watch|star
+2026-12-28,M.BK,watch
 2026-11-02,MEGA.BK,watch|star
 2026-11-03,MEGA.BK,strong|star
 2026-11-04,MEGA.BK,strong|star
@@ -1657,6 +1655,7 @@ date,yahoo,groups
 2026-12-23,MINT.BK,strong|star
 2026-12-24,MINT.BK,strong|star
 2026-12-25,MINT.BK,star
+2026-12-28,MINT.BK,star
 2026-11-05,MOSHI.BK,watch|star
 2026-11-09,MOSHI.BK,watch|star
 2026-11-10,MOSHI.BK,watch|star
@@ -1689,6 +1688,7 @@ date,yahoo,groups
 2026-12-22,MRDIYT.BK,strong
 2026-12-24,MRDIYT.BK,strong
 2026-12-25,MRDIYT.BK,strong
+2026-12-28,MRDIYT.BK,strong
 2026-10-19,MTC.BK,watch|star
 2026-10-20,MTC.BK,star
 2026-10-21,MTC.BK,star
@@ -1814,6 +1814,7 @@ date,yahoo,groups
 2026-12-23,PLANB.BK,mom
 2026-12-24,PLANB.BK,mom
 2026-12-25,PLANB.BK,mom
+2026-12-28,PLANB.BK,mom
 2026-10-08,PR9.BK,strong
 2026-10-19,PR9.BK,strong
 2026-10-20,PR9.BK,strong
@@ -1854,6 +1855,7 @@ date,yahoo,groups
 2026-12-22,PRM.BK,strong|star
 2026-12-23,PRM.BK,strong|star
 2026-12-24,PRM.BK,strong|star
+2026-12-28,PRM.BK,strong|star
 2026-09-28,PTG.BK,star
 2026-09-29,PTG.BK,star
 2026-09-30,PTG.BK,star
@@ -1862,7 +1864,6 @@ date,yahoo,groups
 2026-10-05,PTG.BK,strong
 2026-10-06,PTG.BK,strong
 2026-10-07,PTG.BK,strong
-2026-09-25,PTT.BK,strong
 2026-09-28,PTT.BK,strong
 2026-10-15,PTT.BK,strong
 2026-10-19,PTT.BK,strong
@@ -1884,6 +1885,7 @@ date,yahoo,groups
 2026-12-23,PTT.BK,watch
 2026-12-24,PTT.BK,watch
 2026-12-25,PTT.BK,watch
+2026-12-28,PTT.BK,watch
 2026-10-07,PTTEP.BK,watch
 2026-10-08,PTTEP.BK,strong
 2026-10-12,PTTEP.BK,strong
@@ -1904,7 +1906,7 @@ date,yahoo,groups
 2026-12-01,PTTEP.BK,watch
 2026-12-02,PTTEP.BK,watch
 2026-12-09,PTTEP.BK,watch
-2026-09-25,PTTGC.BK,strong
+2026-12-28,PTTEP.BK,watch
 2026-09-29,PTTGC.BK,pass|mom
 2026-10-01,PTTGC.BK,pass|mom|strong
 2026-10-02,PTTGC.BK,pass|mom|strong
@@ -1962,6 +1964,7 @@ date,yahoo,groups
 2026-12-23,PTTGC.BK,mom
 2026-12-24,PTTGC.BK,mom
 2026-12-25,PTTGC.BK,mom
+2026-12-28,PTTGC.BK,mom
 2026-10-22,QH.BK,strong
 2026-10-26,QH.BK,strong
 2026-11-09,QH.BK,strong
@@ -1970,7 +1973,6 @@ date,yahoo,groups
 2026-12-08,QH.BK,watch
 2026-12-09,QH.BK,watch
 2026-12-11,QH.BK,watch|star
-2026-09-25,RATCH.BK,strong
 2026-10-07,RATCH.BK,strong
 2026-10-09,RATCH.BK,strong
 2026-10-12,RATCH.BK,strong
@@ -1989,7 +1991,6 @@ date,yahoo,groups
 2026-12-08,RATCH.BK,watch
 2026-12-14,RATCH.BK,watch
 2026-12-18,RATCH.BK,watch
-2026-09-25,RCL.BK,pass|mom|strong|star
 2026-09-28,RCL.BK,pass|mom|strong|star
 2026-09-29,RCL.BK,pass|mom|star
 2026-09-30,RCL.BK,pass|mom|star
@@ -2042,6 +2043,7 @@ date,yahoo,groups
 2026-12-23,RCL.BK,strong|star
 2026-12-24,RCL.BK,strong|star
 2026-12-25,RCL.BK,watch
+2026-12-28,RCL.BK,strong|star
 2026-10-19,SAWAD.BK,watch|star
 2026-10-20,SAWAD.BK,star
 2026-10-21,SAWAD.BK,watch|star
@@ -2051,7 +2053,6 @@ date,yahoo,groups
 2026-11-05,SAWAD.BK,watch|star
 2026-11-10,SAWAD.BK,watch
 2026-11-12,SAWAD.BK,watch
-2026-09-25,SCB.BK,strong
 2026-09-28,SCB.BK,strong
 2026-10-21,SCB.BK,watch
 2026-10-22,SCB.BK,strong
@@ -2083,6 +2084,7 @@ date,yahoo,groups
 2026-12-23,SCB.BK,strong
 2026-12-24,SCB.BK,strong
 2026-12-25,SCB.BK,strong
+2026-12-28,SCB.BK,strong
 2026-09-28,SCC.BK,strong
 2026-09-29,SCC.BK,strong
 2026-10-07,SCC.BK,strong
@@ -2101,7 +2103,7 @@ date,yahoo,groups
 2026-10-29,SCC.BK,star
 2026-11-30,SCC.BK,watch
 2026-12-18,SCC.BK,star
-2026-09-25,SCGP.BK,pass|mom
+2026-12-28,SCC.BK,star
 2026-09-28,SCGP.BK,pass|mom
 2026-09-30,SCGP.BK,mom
 2026-10-06,SCGP.BK,mom
@@ -2153,7 +2155,7 @@ date,yahoo,groups
 2026-12-23,SCGP.BK,mom
 2026-12-24,SCGP.BK,mom
 2026-12-25,SCGP.BK,mom
-2026-09-25,SIRI.BK,watch
+2026-12-28,SCGP.BK,mom
 2026-09-28,SIRI.BK,watch
 2026-12-08,SIRI.BK,watch|star
 2026-12-09,SIRI.BK,watch
@@ -2165,10 +2167,9 @@ date,yahoo,groups
 2026-12-23,SIRI.BK,watch
 2026-12-24,SIRI.BK,strong
 2026-12-25,SIRI.BK,strong
-2026-09-25,SPALI.BK,watch|star
 2026-09-28,SPALI.BK,watch
 2026-10-26,SPALI.BK,watch|star
-2026-09-25,SPRC.BK,pass|mom|strong
+2026-12-28,SPALI.BK,watch|star
 2026-09-28,SPRC.BK,pass|mom|strong
 2026-09-29,SPRC.BK,pass|mom|strong
 2026-09-30,SPRC.BK,pass|mom|strong
@@ -2228,7 +2229,7 @@ date,yahoo,groups
 2026-12-23,SPRC.BK,mom
 2026-12-24,SPRC.BK,mom
 2026-12-25,SPRC.BK,mom
-2026-09-25,STA.BK,pass|mom|strong
+2026-12-28,SPRC.BK,pass|mom|watch
 2026-09-28,STA.BK,pass|mom
 2026-09-29,STA.BK,pass|mom
 2026-09-30,STA.BK,pass|mom|strong
@@ -2287,7 +2288,8 @@ date,yahoo,groups
 2026-12-22,STA.BK,pass|mom
 2026-12-23,STA.BK,pass|mom
 2026-12-24,STA.BK,pass|mom|star
-2026-09-25,STECON.BK,pass|mom|strong|purple|star
+2026-12-25,STA.BK,pass|mom
+2026-12-28,STA.BK,pass|mom
 2026-09-28,STECON.BK,pass|mom|strong|purple|star
 2026-09-29,STECON.BK,pass|mom|strong|purple|star
 2026-09-30,STECON.BK,pass|mom
@@ -2347,7 +2349,7 @@ date,yahoo,groups
 2026-12-23,STECON.BK,pass|mom|watch
 2026-12-24,STECON.BK,pass|mom|watch
 2026-12-25,STECON.BK,mom
-2026-09-25,STGT.BK,pass|mom|strong
+2026-12-28,STECON.BK,mom
 2026-09-28,STGT.BK,pass|mom
 2026-09-29,STGT.BK,pass|mom
 2026-09-30,STGT.BK,mom
@@ -2391,7 +2393,6 @@ date,yahoo,groups
 2026-11-05,TASCO.BK,strong
 2026-11-13,TASCO.BK,strong
 2026-11-18,TASCO.BK,strong
-2026-09-25,TCAP.BK,pass|mom
 2026-09-28,TCAP.BK,pass|mom
 2026-09-29,TCAP.BK,pass|mom|strong
 2026-09-30,TCAP.BK,pass|mom
@@ -2439,7 +2440,7 @@ date,yahoo,groups
 2026-12-23,TCAP.BK,strong
 2026-12-24,TCAP.BK,strong
 2026-12-25,TCAP.BK,strong
-2026-09-25,TFG.BK,mom
+2026-12-28,TCAP.BK,strong|purple|star
 2026-09-28,TFG.BK,mom
 2026-09-29,TFG.BK,mom
 2026-09-30,TFG.BK,mom
@@ -2499,7 +2500,7 @@ date,yahoo,groups
 2026-12-23,TFG.BK,pass|mom|strong|star
 2026-12-24,TFG.BK,pass|mom|strong|star
 2026-12-25,TFG.BK,pass|mom|star
-2026-09-25,THAI.BK,watch|star
+2026-12-28,TFG.BK,pass|mom|star
 2026-09-28,THAI.BK,watch|star
 2026-09-29,THAI.BK,star
 2026-11-16,TIDLOR.BK,star
@@ -2535,6 +2536,7 @@ date,yahoo,groups
 2026-12-09,TISCO.BK,strong
 2026-12-22,TISCO.BK,strong
 2026-12-25,TISCO.BK,strong
+2026-12-28,TISCO.BK,strong
 2026-10-12,TLI.BK,watch
 2026-10-15,TLI.BK,strong
 2026-10-19,TLI.BK,strong
@@ -2569,7 +2571,6 @@ date,yahoo,groups
 2026-12-11,TOA.BK,strong
 2026-12-14,TOA.BK,strong
 2026-12-15,TOA.BK,strong
-2026-09-25,TOP.BK,pass|mom|strong
 2026-09-28,TOP.BK,pass|mom|strong
 2026-09-29,TOP.BK,pass|mom|strong
 2026-09-30,TOP.BK,pass|mom
@@ -2628,6 +2629,7 @@ date,yahoo,groups
 2026-12-23,TOP.BK,mom
 2026-12-24,TOP.BK,mom
 2026-12-25,TOP.BK,mom
+2026-12-28,TOP.BK,mom
 2026-10-26,TRUE.BK,strong|star
 2026-11-04,TRUE.BK,strong|star
 2026-11-05,TRUE.BK,strong|star
@@ -2646,6 +2648,7 @@ date,yahoo,groups
 2026-12-23,TRUE.BK,strong|star
 2026-12-24,TRUE.BK,strong|star
 2026-12-25,TRUE.BK,strong|star
+2026-12-28,TRUE.BK,strong|star
 2026-09-28,TTB.BK,pass|mom
 2026-09-29,TTB.BK,pass|mom
 2026-09-30,TTB.BK,mom
@@ -2682,6 +2685,7 @@ date,yahoo,groups
 2026-12-23,TTB.BK,watch
 2026-12-24,TTB.BK,watch
 2026-12-25,TTB.BK,watch
+2026-12-28,TTB.BK,watch
 2026-10-09,TU.BK,strong
 2026-10-15,TU.BK,strong
 2026-10-19,TU.BK,strong
@@ -2718,6 +2722,7 @@ date,yahoo,groups
 2026-12-23,TU.BK,strong
 2026-12-24,TU.BK,strong
 2026-12-25,TU.BK,strong
+2026-12-28,TU.BK,strong
 2026-10-14,VGI.BK,watch|star
 2026-10-15,VGI.BK,strong|purple|star
 2026-10-19,VGI.BK,strong|purple|star
@@ -2748,7 +2753,6 @@ date,yahoo,groups
 2026-12-04,WHA.BK,mom
 2026-12-11,WHA.BK,mom
 2026-12-14,WHA.BK,pass|mom
-2026-09-25,WHAUP.BK,mom
 2026-09-28,WHAUP.BK,mom
 2026-09-29,WHAUP.BK,mom
 2026-09-30,WHAUP.BK,mom
