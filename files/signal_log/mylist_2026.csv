@@ -52,3 +52,5 @@ date,yahoo,symbol,groups,verdict,score,spec,box,dir,mom,mom_rank,price
 2026-12-28,QQQ,QQQ,strong,ถือ,3,40,G,SW,0.0195,320.0,678.67
 2026-12-28,SVIX,SVIX,watch|star,ถือ,3,30,RG,SW,-0.3055,471.0,21.36
 2026-12-28,^VIX,^VIX,mom,ไม่ซื้อ,-2,-55,X,DN,0.8702,12.0,15.43
+2026-12-29,CRWV,CRWV,watch,ถือ,3,55,RG,UP,-0.4223,483.0,56.46
+2026-12-29,QQQ,QQQ,watch,ถือ,3,35,RG,SW,0.047,307.0,674.72
