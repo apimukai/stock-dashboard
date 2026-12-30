@@ -1722,6 +1722,8 @@ def render_signals_tab(universe: pd.DataFrame, clickable_table=None, market: str
     d2.markdown("<div style='height:1.8rem'></div>", unsafe_allow_html=True)
     d2.button("📈 เปิดในแท็บกราฟราคา (เต็มจอ)", key=f"{p}_open_chart",
               on_click=lambda: st.session_state.__setitem__("goto_sym", st.session_state[f"{p}_detail"]))
+    from favorites import fav_box
+    fav_box(sym, p, t.loc[t["yahoo"] == sym, "price"].iloc[0] if asof is None else None)
     with st.container(border=True):
         r0 = t[t["yahoo"] == sym].iloc[0]
         if pd.notna(r0["mom"]):

@@ -132,6 +132,7 @@ def _marks(sym: str, df: pd.DataFrame, keys: list, px: pd.DataFrame = None) -> l
 
 def _grid(data: dict, labels: dict, sync: bool, keys: list = None, px: dict = None):
     from set_signals import VERDICT_ICON
+    from favorites import FAV_CSS, FAV_JS
     from trade_plan import PLAN_CSS, PLAN_JS, is_partial, trade_plan
     info = st.session_state.get("cmp_info", {})  # {หุ้น: (ผลอ่านตอนดึง, จำนวนวัน, ไอคอนกลุ่ม)}
     verdicts = _verdicts()
@@ -201,7 +202,7 @@ def _grid(data: dict, labels: dict, sync: bool, keys: list = None, px: dict = No
 .fsb{{margin-left:auto;font-size:12px;padding:1px 8px;border-radius:6px;cursor:pointer;border:1px solid rgba(128,128,128,.45);
       background:{bg};color:{fg};opacity:.8}} .fsb:hover{{opacity:1}}
 body.full .cell{{border:0;padding:4px 8px 0}}
-{PLAN_CSS}</style>
+{PLAN_CSS}{FAV_CSS}</style>
 <div id="g"></div>
 <script src="{LW_JS}"></script>
 <script>
@@ -212,7 +213,7 @@ const f = x => x == null ? '-' : (Math.abs(x) >= 1000 ? x.toLocaleString(undefin
 const items = P.charts.map(C => {{
   const cell = document.createElement('div'); cell.className = 'cell';
   const pc = C.chg == null ? '' : `<span class="${{C.chg >= 0 ? 'up' : 'dn'}}">${{C.chg >= 0 ? '+' : ''}}${{(C.chg * 100).toFixed(1)}}% ในช่วงนี้</span>`;
-  cell.innerHTML = `<div class="hd"><b>${{C.title}}</b><span>${{f(C.last)}}</span>${{pc}}<span class="vd">${{C.verdict}}</span>${{C.plan && C.plan.head ? `<span class="chip ${{C.plan.act}}">แผน: ${{C.plan.head}}${{C.plan.line ? ' · เส้นขาย ' + f(C.plan.line) : ''}}</span>` : ''}}<button class="fsb" title="ขยายกราฟนี้เต็มจอ พร้อมแผนซื้อ/ถือ/ขาย (กด Esc เพื่อออก)">⛶ เต็มจอ + แผน</button></div>
+  cell.innerHTML = `<div class="hd"><button class="hb" type="button">🤍</button><b>${{C.title}}</b><span class="nb"></span><span>${{f(C.last)}}</span>${{pc}}<span class="vd">${{C.verdict}}</span>${{C.plan && C.plan.head ? `<span class="chip ${{C.plan.act}}">แผน: ${{C.plan.head}}${{C.plan.line ? ' · เส้นขาย ' + f(C.plan.line) : ''}}</span>` : ''}}<button class="fsb" title="ขยายกราฟนี้เต็มจอ พร้อมแผนซื้อ/ถือ/ขาย (กด Esc เพื่อออก)">⛶ เต็มจอ + แผน</button></div>
                     <div class="lg"></div><div class="ch"></div><div class="plan"></div>`;
   G.appendChild(cell);
   const el = cell.querySelector('.ch'), lg = cell.querySelector('.lg');
@@ -277,7 +278,9 @@ items.forEach((A, i) => {{
 }});
 items.forEach(A => A.chart.timeScale().fitContent());
 {PLAN_JS}
+{FAV_JS}
 items.forEach(planInit);
+items.forEach(favInit);
 // ---- เต็มจอทีละกราฟ: ใช้ Fullscreen API ถ้าได้ ไม่งั้นขยายกรอบให้เต็มหน้า (iPhone) · ซ่อนกราฟอื่นระหว่างนั้น ----
 {FS_JS_BG}
 let fullIdx = -1;
