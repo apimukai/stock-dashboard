@@ -56,24 +56,51 @@ def signal_events(sym: str, start=None, end=None, n_max: int = 800, _px: pd.Data
         df = df[df.index <= pd.Timestamp(end)]
     if len(df) < 262:
         return pd.DataFrame(columns=["date", "key"])
-    a = S.indicators(df)
     i0 = 261
     if start is not None:
         i0 = max(i0, int(np.searchsorted(df.index, pd.Timestamp(start))) - 1)
     i0 = max(i0, len(df) - n_max)
-    prev, out, last = {}, [], {}
-    COOLDOWN = 10  # ไม่ปักซ้ำสัญญาณเดิมภายใน 10 วันทำการ (กันกราฟรกเมื่อหุ้นเข้า-ออกกลุ่มถี่)
+    if _px is not None:  # หน้าเปรียบเทียบ: ใช้ผลรายวันชุดเดียวกับแผนรายตัว (ไม่คำนวณซ้ำ)
+        rows = eval_rows(sym, max(250, len(df) - i0), f"{df.index[-1]:%Y-%m-%d}", float(df["Close"].iloc[-1]), _px=df)
+        rows = rows[rows.index >= df.index[i0]]
+    else:
+        rows = _eval_rows(df, i0)
+    return _events(rows)
+
+
+EVENT_KEYS = ["strong", "buy", "sell", "A", "C", "chan", "vv", "hh", "purple", "bull", "bear"]
+
+
+def _eval_rows(df: pd.DataFrame, i0: int) -> pd.DataFrame:
+    """ผลอ่านและสัญญาณของทุกแท่งตั้งแต่ลำดับ i0 ถึงแท่งล่าสุด"""
+    import set_signals as S
+    a, out = S.indicators(df), []
     for i in range(i0, len(df)):
         r = S.evaluate(a, i)
         up = r["box"] in ("G", "B", "Y", "EYE")
-        f = {"strong": r["box"] in ("G", "B"), "buy": r["verdict"] == "ซื้อ", "sell": r["verdict"] == "ขาย / ลดสถานะ",
+        out.append({"strong": r["box"] in ("G", "B"), "buy": r["verdict"] == "ซื้อ", "sell": r["verdict"] == "ขาย / ลดสถานะ",
              "A": r["smash"] and up, "C": bool(r["bear"]) and r["box"] in ("G", "B"),
              "chan": r["chan_days"] is not None, "vv": "V + วอลุ่มหนุน" in r["sup"], "hh": r["macd_hh"] == "strong",
-             "purple": r["purple"], "bull": bool(r["bull"]), "bear": bool(r["bear"])}
-        if i > i0:  # วันแรกของสัญญาณ (เมื่อวานยังไม่มี) และไม่ซ้ำกับครั้งก่อนในช่วง COOLDOWN
+             "purple": r["purple"], "bull": bool(r["bull"]), "bear": bool(r["bear"]),
+             "verdict": r["verdict"]})
+    return pd.DataFrame(out, index=df.index[i0:], columns=EVENT_KEYS + ["verdict"])
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def eval_rows(sym: str, n: int, last_day: str, last_close: float, _px: pd.DataFrame = None) -> pd.DataFrame:
+    """_eval_rows ของ n แท่งล่าสุดแบบมีแคช (คีย์รวมวันและราคาล่าสุด -> ราคาเปลี่ยนคำนวณใหม่)"""
+    return _eval_rows(_px, max(261, len(_px) - n)) if len(_px) >= 262 else pd.DataFrame(columns=EVENT_KEYS + ["verdict"])
+
+
+def _events(rows: pd.DataFrame) -> pd.DataFrame:
+    """วันแรกของแต่ละสัญญาณ"""
+    prev, out, last = {}, [], {}
+    COOLDOWN = 10  # ไม่ปักซ้ำสัญญาณเดิมภายใน 10 วันทำการ (กันกราฟรกเมื่อหุ้นเข้า-ออกกลุ่มถี่)
+    for i, (day, f) in enumerate(zip(rows.index, rows[EVENT_KEYS].to_dict("records"))):
+        if i > 0:  # วันแรกของสัญญาณ (เมื่อวานยังไม่มี) และไม่ซ้ำกับครั้งก่อนในช่วง COOLDOWN
             for k, v in f.items():
                 if v and not prev.get(k) and i - last.get(k, -10 ** 9) > COOLDOWN:
-                    out.append((df.index[i], k))
+                    out.append((day, k))
                     last[k] = i
         prev = f
     return pd.DataFrame(out, columns=["date", "key"])

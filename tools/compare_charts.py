@@ -1,6 +1,6 @@
 """แท็บเปรียบเทียบกราฟ 2 โหมด
 1) ซ้อนกัน: หลายสินทรัพย์ในกราฟเดียว เริ่ม = 100 ณ วันที่เลือก + ตารางสรุป (ผลตอบแทน / ร่วงหนักสุด / ผันผวน / สหสัมพันธ์)
-2) แยกกราฟ: แท่งเทียนได้ถึง 100 ตัว แบ่งหน้าละ 12 กราฟ (โหลดราคาเฉพาะหน้าที่เปิด) · กราฟในหน้าเดียวกันซิงก์กันได้
+2) แยกกราฟ (กดเต็มจอ = มีแผนซื้อ/ถือ/ขายรายตัว ดู trade_plan.py): แท่งเทียนได้ถึง 100 ตัว แบ่งหน้าละ 12 กราฟ (โหลดราคาเฉพาะหน้าที่เปิด) · กราฟในหน้าเดียวกันซิงก์กันได้
 """
 import datetime as dt
 import json
@@ -131,8 +131,26 @@ def _marks(sym: str, df: pd.DataFrame, keys: list, px: pd.DataFrame = None) -> l
 
 
 def _grid(data: dict, labels: dict, sync: bool, keys: list = None, px: dict = None):
-    info = st.session_state.get("cmp_info", {})  # ผลอ่าน + กลุ่ม ของหุ้นที่ดึงมาล่าสุด (ใหม่กว่าผลคำนวณล่วงหน้าถ้าตลาดเปิด)
-    verdicts = {**_verdicts(), **info}
+    from set_signals import VERDICT_ICON
+    from trade_plan import PLAN_CSS, PLAN_JS, is_partial, trade_plan
+    info = st.session_state.get("cmp_info", {})  # {หุ้น: (ผลอ่านตอนดึง, จำนวนวัน, ไอคอนกลุ่ม)}
+    verdicts = _verdicts()
+    plans = {}
+    for s in data:
+        x = (px or {}).get(s)
+        try:
+            plans[s] = trade_plan(s, f"{x.index[-1]:%Y-%m-%d}", float(x["Close"].iloc[-1]), is_partial(s, x.index[-1]), _px=x) if x is not None else {}
+        except Exception:
+            plans[s] = {}
+
+    def verdict_text(s):
+        """ผลอ่านจากแท่งล่าสุดที่เห็นบนกราฟ · ถ้าไม่ตรงกับตอนดึงรายชื่อ (ราคาปิดวันก่อน) บอกทั้งสองค่า"""
+        v0, _, icons = info.get(s, (None, 0, ""))
+        p = plans[s]
+        if not p:
+            return (VERDICT_ICON.get(v0, "") if v0 else verdicts.get(s, "")) + icons
+        t = VERDICT_ICON.get(p["verdict"], p["verdict"]) + (f" {p['days']} วัน" if p["days"] else "")
+        return t + (f" (ตอนดึง: {v0})" if v0 and v0 != p["verdict"] else "") + icons
     r4 = lambda x: None if pd.isna(x) else round(float(x), 4)
     charts = []
     for s, df in data.items():
@@ -143,16 +161,19 @@ def _grid(data: dict, labels: dict, sync: bool, keys: list = None, px: dict = No
         o, h, l, c = (df[k].to_numpy() for k in ("Open", "High", "Low", "Close"))
         v = df["Volume"].fillna(0).to_numpy() if "Volume" in df else np.zeros(len(df))
         cl = pd.Series(c, index=df.index)
+        if (px or {}).get(s) is not None:  # EMA จากประวัติเต็ม (ไม่ใช่แค่ช่วงที่แสดง) ให้ตรงกับแท็บสัญญาณและแผนรายตัว
+            full = _naive(px[s])["Close"].dropna()
+            cl = full if df.index.isin(full.index).all() else cl
         lines = []
         for n, col in zip((10, 50, 200), MA_COLORS):
             if len(cl) >= n:
-                m = cl.ewm(span=n, adjust=False).mean()
+                m = cl.ewm(span=n, adjust=False).mean().reindex(df.index)
                 lines.append({"name": f"EMA{n}", "color": col,
                               "data": [{"time": t, "value": r4(x)} for t, x in zip(times, m)]})
         chg = c[-1] / c[0] - 1 if c[0] else np.nan
         charts.append({
             "sym": s, "wm": wm_text(s), "title": labels.get(s, s), "last": r4(c[-1]), "chg": None if pd.isna(chg) else round(float(chg), 4),
-            "verdict": verdicts.get(s, ""),
+            "verdict": verdict_text(s), "plan": plans[s],
             "candles": [{"time": t, "open": r4(o[i]), "high": r4(h[i]), "low": r4(l[i]), "close": r4(c[i])}
                         for i, t in enumerate(times)],
             "vols": [{"time": t, "value": float(v[i] or 0),
@@ -179,7 +200,8 @@ def _grid(data: dict, labels: dict, sync: bool, keys: list = None, px: dict = No
 .lg{{font-size:11px;opacity:.85;min-height:15px;margin:0 2px 2px}}
 .fsb{{margin-left:auto;font-size:12px;padding:1px 8px;border-radius:6px;cursor:pointer;border:1px solid rgba(128,128,128,.45);
       background:{bg};color:{fg};opacity:.8}} .fsb:hover{{opacity:1}}
-body.full .cell{{border:0;padding:4px 8px 0}}</style>
+body.full .cell{{border:0;padding:4px 8px 0}}
+{PLAN_CSS}</style>
 <div id="g"></div>
 <script src="{LW_JS}"></script>
 <script>
@@ -190,8 +212,8 @@ const f = x => x == null ? '-' : (Math.abs(x) >= 1000 ? x.toLocaleString(undefin
 const items = P.charts.map(C => {{
   const cell = document.createElement('div'); cell.className = 'cell';
   const pc = C.chg == null ? '' : `<span class="${{C.chg >= 0 ? 'up' : 'dn'}}">${{C.chg >= 0 ? '+' : ''}}${{(C.chg * 100).toFixed(1)}}% ในช่วงนี้</span>`;
-  cell.innerHTML = `<div class="hd"><b>${{C.title}}</b><span>${{f(C.last)}}</span>${{pc}}<span class="vd">${{C.verdict}}</span><button class="fsb" title="ขยายกราฟนี้เต็มจอ (กด Esc เพื่อออก)">⛶ เต็มจอ</button></div>
-                    <div class="lg"></div><div class="ch"></div>`;
+  cell.innerHTML = `<div class="hd"><b>${{C.title}}</b><span>${{f(C.last)}}</span>${{pc}}<span class="vd">${{C.verdict}}</span>${{C.plan && C.plan.head ? `<span class="chip ${{C.plan.act}}">แผน: ${{C.plan.head}}${{C.plan.line ? ' · เส้นขาย ' + f(C.plan.line) : ''}}</span>` : ''}}<button class="fsb" title="ขยายกราฟนี้เต็มจอ พร้อมแผนซื้อ/ถือ/ขาย (กด Esc เพื่อออก)">⛶ เต็มจอ + แผน</button></div>
+                    <div class="lg"></div><div class="ch"></div><div class="plan"></div>`;
   G.appendChild(cell);
   const el = cell.querySelector('.ch'), lg = cell.querySelector('.lg');
   const chart = LightweightCharts.createChart(el, {{
@@ -254,18 +276,21 @@ items.forEach((A, i) => {{
   }});
 }});
 items.forEach(A => A.chart.timeScale().fitContent());
+{PLAN_JS}
+items.forEach(planInit);
 // ---- เต็มจอทีละกราฟ: ใช้ Fullscreen API ถ้าได้ ไม่งั้นขยายกรอบให้เต็มหน้า (iPhone) · ซ่อนกราฟอื่นระหว่างนั้น ----
 {FS_JS_BG}
 let fullIdx = -1;
 function setFull(i) {{
+  if (fullIdx >= 0 && fullIdx !== i) items[fullIdx].plan.off();
   fullIdx = i;
   document.body.classList.toggle('full', i >= 0);
   items.forEach((A, j) => {{
     A.cell.style.display = (i < 0 || i === j) ? '' : 'none';
-    A.btn.textContent = i === j ? '✕ ออกจากเต็มจอ' : '⛶ เต็มจอ';
+    A.btn.textContent = i === j ? '✕ ออกจากเต็มจอ' : '⛶ เต็มจอ + แผน';
   }});
   layout();
-  if (i >= 0) items[i].chart.timeScale().fitContent();
+  if (i >= 0) {{ items[i].plan.on(); items[i].chart.timeScale().fitContent(); }}
 }}
 items.forEach((A, i) => {{
   A.btn.onclick = async () => {{
@@ -280,12 +305,14 @@ document.addEventListener('webkitfullscreenchange', onFsChange);
 try {{ window.parent.document.addEventListener('fullscreenchange', onFsChange);
       window.parent.document.addEventListener('webkitfullscreenchange', onFsChange); }} catch (e) {{}}
 function layout() {{
+  const wide_ = fullIdx >= 0 && window.innerWidth >= 900;  // จอกว้าง: แผนอยู่ข้างกราฟ · จอแคบ: แผนอยู่ใต้กราฟ
+  document.body.classList.toggle('wide', wide_);
   if (fullIdx >= 0) {{  // เต็มจอ: กราฟเดียวสูงเต็มหน้าจอ
     G.classList.add('one'); G.style.gridTemplateColumns = '';
     const A = items[fullIdx], top = A.el.getBoundingClientRect().top;
     // ใช้ความสูงของหน้าจอที่มองเห็นจริง (บางเบราว์เซอร์ให้กรอบสูงเกินจอเล็กน้อย)
     let vh = window.innerHeight; try {{ if (!document.fullscreenElement) vh = Math.min(vh, window.parent.innerHeight); }} catch (e) {{}}
-    A.chart.applyOptions({{ width: A.el.clientWidth, height: Math.max(260, vh - top - 8) }});
+    A.chart.applyOptions({{ width: A.el.clientWidth, height: wide_ ? Math.max(260, vh - top - 8) : Math.max(260, Math.round(vh * 0.55)) }});
     return;
   }}
   const one = small() || items.length === 1;
@@ -332,8 +359,7 @@ def _load_groups(universes: dict):
     ss["cmp_picks"] = (([idx] if idx else []) + ys)[:GRID_MAX]
     ss["cmp_page"] = 0
     icon = {k: v.split(" ")[0] for k, v in S.PULL_GROUPS.items()}
-    ss["cmp_info"] = {y: S.VERDICT_ICON.get(v, v) + (f" {d}{'+' if d >= 10 else ''} วัน" if d else "")
-                      + "".join(f" {icon[k]}" for k in tg if k not in ("buy", "buyall", "all"))
+    ss["cmp_info"] = {y: (v, d, "".join(f" {icon[k]}" for k in tg if k not in ("buy", "buyall", "all")))
                       for y, v, d, tg in zip(df["yahoo"], df["verdict"], df["days"], df["tags"])}
     n_in = len(ss["cmp_picks"]) - (1 if idx else 0)
     msg = (f"{src} · ข้อมูลถึง {df['date'].max():%d/%m/%Y} · " + " · ".join(f"{S.PULL_GROUPS[k]} {n} ตัว" for k, n in cnt.items())
@@ -406,7 +432,7 @@ def render_compare_tab(all_syms: list, default: list, names: dict, get_history, 
     labels = {s: (s.replace(".BK", "") + (f" · {names[s]}" if names.get(s) and names[s] != s else "")) for s in use}
     data, miss, px = {}, [], {}
     with st.spinner("กำลังดึงราคา ..."):
-        if grid and len(use) > 1:  # แยกกราฟ: ดึงทั้งหน้าเป็นชุดเดียว ใช้ทั้งวาดแท่งเทียนและคำนวณจุดสัญญาณ
+        if grid:  # แยกกราฟ: ดึงทั้งหน้าเป็นชุดเดียว ใช้ทั้งวาดแท่งเทียนและคำนวณจุดสัญญาณ
             try:
                 px = load_many(tuple(use), "5y")
             except Exception:
