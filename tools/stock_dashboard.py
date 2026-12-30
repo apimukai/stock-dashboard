@@ -734,6 +734,7 @@ with tab1:
 with tab2:
     if getattr(tab2, "open", True):  # วาดเฉพาะตอนเปิดแท็บนี้
         render_compare_tab(all_syms, watchlist, names, get_history,
-                           {"TH": tuple(set100["yahoo"]), "US": tuple(us.loc[us["sp500"] == 1, "yahoo"])})
+                           {"TH": tuple(set100["yahoo"]), "US": tuple(us.loc[us["sp500"] == 1, "yahoo"]),
+                           "NDX": tuple(us.loc[us["ndx100"] == 1, "yahoo"])})
 
     st.caption("ข้อมูลจาก Yahoo Finance ผ่าน yfinance · อาจดีเลย์ตามตลาด · เพื่อการศึกษา ไม่ใช่คำแนะนำการลงทุน")
