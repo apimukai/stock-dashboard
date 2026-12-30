@@ -1,6 +1,6 @@
 """แท็บเปรียบเทียบกราฟ 2 โหมด
 1) ซ้อนกัน: หลายสินทรัพย์ในกราฟเดียว เริ่ม = 100 ณ วันที่เลือก + ตารางสรุป (ผลตอบแทน / ร่วงหนักสุด / ผันผวน / สหสัมพันธ์)
-2) แยกกราฟ: แท่งเทียน 2–4 กราฟพร้อมกัน วาดในกล่องเดียว -> ซูม/เลื่อน/เส้นชี้วันที่ ซิงก์กันได้
+2) แยกกราฟ: แท่งเทียนได้ถึง 100 ตัว แบ่งหน้าละ 12 กราฟ (โหลดราคาเฉพาะหน้าที่เปิด) · กราฟในหน้าเดียวกันซิงก์กันได้
 """
 import datetime as dt
 import json
@@ -14,7 +14,7 @@ from tv_chart import LW_JS, MA_COLORS, MARKERS, DEFAULT_MARKERS, FS_JS, _theme, 
 
 # ช่วงเวลาของแท็บนี้ (รายวันทั้งหมด เพื่อให้เทียบรายวันและคิดตัวเลขสรุปได้)
 CMP_PERIODS = {"3 เดือน": "3mo", "6 เดือน": "6mo", "YTD": "ytd", "1 ปี": "1y", "2 ปี": "2y", "5 ปี": "5y", "10 ปี": "10y"}
-GRID_MAX, OVERLAY_MAX = 8, 8
+GRID_MAX, OVERLAY_MAX, PAGE_SIZE = 100, 8, 12  # แยกกราฟเลือกได้สูงสุด / ซ้อนกันได้สูงสุด / กราฟต่อหน้า
 
 
 def _naive(df: pd.DataFrame) -> pd.DataFrame:
@@ -113,12 +113,12 @@ def _overlay(data: dict, labels: dict):
 
 
 # ======================= โหมด 2: แยกกราฟ (ซิงก์กัน) =======================
-def _marks(sym: str, df: pd.DataFrame, keys: list) -> list:
+def _marks(sym: str, df: pd.DataFrame, keys: list, px: pd.DataFrame = None) -> list:
     """จุดสัญญาณบนกราฟ (กฎชุดเดียวกับแท็บสัญญาณเทคนิค) · หุ้นที่ประวัติราคาไม่พอจะไม่มีจุด"""
     if not keys:
         return []
     try:
-        ev = signal_events(sym, start=df.index[0], end=df.index[-1])
+        ev = signal_events(sym, start=df.index[0], end=df.index[-1], _px=px)
     except Exception:
         return []
     out, tset = [], set(df.index.strftime("%Y-%m-%d"))
@@ -130,8 +130,9 @@ def _marks(sym: str, df: pd.DataFrame, keys: list) -> list:
     return sorted(out, key=lambda m: m["time"])
 
 
-def _grid(data: dict, labels: dict, sync: bool, keys: list = None):
-    verdicts = _verdicts()
+def _grid(data: dict, labels: dict, sync: bool, keys: list = None, px: dict = None):
+    info = st.session_state.get("cmp_info", {})  # ผลอ่าน + กลุ่ม ของหุ้นที่ดึงมาล่าสุด (ใหม่กว่าผลคำนวณล่วงหน้าถ้าตลาดเปิด)
+    verdicts = {**_verdicts(), **info}
     r4 = lambda x: None if pd.isna(x) else round(float(x), 4)
     charts = []
     for s, df in data.items():
@@ -157,7 +158,7 @@ def _grid(data: dict, labels: dict, sync: bool, keys: list = None):
             "vols": [{"time": t, "value": float(v[i] or 0),
                       "color": "rgba(38,166,154,.45)" if c[i] >= o[i] else "rgba(239,83,80,.45)"} for i, t in enumerate(times)],
             "lines": lines,
-            "marks": _marks(s, df, keys),
+            "marks": _marks(s, df, keys, (px or {}).get(s)),
         })
     if not charts:
         st.warning("ไม่มีข้อมูลกราฟ")
@@ -304,38 +305,63 @@ try {{ window.parent.addEventListener('resize', () => setTimeout(layout, 80)); }
 
 
 # ======================= ดึงรายชื่อจากแท็บสัญญาณเทคนิค =======================
-NB_SOURCES = {"SET100": "TH", "S&P 500": "US", "รายชื่อของฉัน": "MY", "US Sector": "SEC"}
+NB_SOURCES = {"SET100": "TH", "S&P 500": "US", "Nasdaq-100": "NDX", "รายชื่อของฉัน": "MY", "US Sector": "SEC"}
 
 
-def _load_newbuy(src: str, with_index: bool, universes: dict):
-    """callback ปุ่มดึงรายชื่อ: ตั้งค่ารายชื่อก่อนวาดช่องเลือก (กฎ/ลำดับเดียวกับแผงสัญญาณซื้อใหม่)"""
+def _load_groups(universes: dict):
+    """callback ปุ่มดึงรายชื่อ: ตั้งค่ารายชื่อก่อนวาดช่องเลือก (กฎ/ลำดับเดียวกับแผงหุ้นเด่นในแท็บสัญญาณ)"""
     import set_signals as S
-    ss, m = st.session_state, NB_SOURCES[src]
+    ss = st.session_state  # อ่านค่าที่เลือกล่าสุดจาก session (กดเร็วกว่าหน้าจอวาดใหม่ก็ยังได้ชุดที่ถูก)
+    src, with_index = ss["cmp_src"], ss["cmp_with_idx"]
+    m = NB_SOURCES[src]
+    keys = [k for k in S.PULL_GROUPS if k in ss.get("cmp_groups", [])]
+    if not keys:
+        ss["cmp_msg"] = ("info", "เลือกกลุ่มหุ้นอย่างน้อย 1 กลุ่มก่อนดึงรายชื่อ")
+        return
     try:
-        with st.spinner("กำลังดึงรายชื่อสัญญาณซื้อใหม่ ..."):
-            df = S.newbuy_now(m, universes.get(m))
+        with st.spinner("กำลังดึงรายชื่อ ..."):
+            df, cnt = S.groups_now(m, keys, universes)
     except Exception as e:
         ss["cmp_msg"] = ("warn", f"ดึงรายชื่อไม่สำเร็จ ({type(e).__name__})")
         return
-    ys = list(df["yahoo"])
-    if not ys:
-        ss["cmp_msg"] = ("info", f"ตอนนี้ไม่มีหุ้นที่ขึ้น 🟢 สัญญาณซื้อใหม่ใน {src}")
+    if df.empty:
+        ss["cmp_msg"] = ("info", f"ตอนนี้ไม่มีหุ้นใน {src} ที่อยู่ในกลุ่มที่เลือก")
         return
-    idx = S.NB_INDEX[m] if with_index else None
-    picks = ([idx] if idx else []) + [y for y in ys if y != idx]
-    ss["cmp_picks"] = picks[:OVERLAY_MAX]
-    lab = {y: f"{'✅' if b else ''}{sy}({d}ว)" for y, sy, d, b in zip(df["yahoo"], df["symbol"], df["days"], df["best"])}
-    used = [y for y in ss["cmp_picks"] if y in lab]
-    rest = [y for y in ys if y not in used]
-    msg = f"🟢 สัญญาณซื้อใหม่ · {src}: {len(ys)} ตัว · ใส่แล้ว: {', '.join(lab[y] for y in used)}"
-    if rest:
-        msg += f" · ไม่พอที่ (เลือกได้ {OVERLAY_MAX} ตัว): {', '.join(lab[y] for y in rest)}"
+    idx = S.NB_INDEX["US" if m == "NDX" else m] if with_index else None
+    ys = [y for y in df["yahoo"] if y != idx]
+    ss["cmp_picks"] = (([idx] if idx else []) + ys)[:GRID_MAX]
+    ss["cmp_page"] = 0
+    icon = {k: v.split(" ")[0] for k, v in S.PULL_GROUPS.items()}
+    ss["cmp_info"] = {y: S.VERDICT_ICON.get(v, v) + (f" {d}{'+' if d >= 10 else ''} วัน" if d else "")
+                      + "".join(f" {icon[k]}" for k in tg if k not in ("buy", "buyall", "all"))
+                      for y, v, d, tg in zip(df["yahoo"], df["verdict"], df["days"], df["tags"])}
+    n_in = len(ss["cmp_picks"]) - (1 if idx else 0)
+    msg = (f"{src} · ข้อมูลถึง {df['date'].max():%d/%m/%Y} · " + " · ".join(f"{S.PULL_GROUPS[k]} {n} ตัว" for k, n in cnt.items())
+           + (f" · รวมไม่ซ้ำ {len(ys)} ตัว" if len(keys) > 1 else ""))
+    if n_in < len(ys):
+        msg += f" · ใส่ได้ {n_in} ตัวแรก (สูงสุด {GRID_MAX} ช่อง)"
     ss["cmp_msg"] = ("ok", msg)
+
+
+def _pager(n: int, pos: str):
+    """ปุ่มเปลี่ยนหน้า (บนและล่างกราฟ) · กดจากด้านล่างจะเลื่อนกลับขึ้นไปบนสุดของกราฟ"""
+    ss = st.session_state
+    pages = -(-n // PAGE_SIZE)
+    pg = ss["cmp_page"]
+
+    def go(p):
+        ss["cmp_page"] = p
+        ss["cmp_scroll"] = pos == "b"
+
+    with st.container(horizontal=True, vertical_alignment="center", gap="small", key=f"cmp_pager_{pos}"):
+        st.button("◀ ก่อนหน้า", key=f"cmp_prev_{pos}", disabled=pg == 0, on_click=go, args=(pg - 1,))
+        st.button("ถัดไป ▶", key=f"cmp_next_{pos}", disabled=pg >= pages - 1, on_click=go, args=(pg + 1,))
+        st.markdown(f"หน้า **{pg + 1} / {pages}** · ตัวที่ {pg * PAGE_SIZE + 1}–{min(n, (pg + 1) * PAGE_SIZE)} จาก {n}", width="content")
 
 
 # ======================= หน้าแท็บ =======================
 def render_compare_tab(all_syms: list, default: list, names: dict, get_history, universes: dict = None):
-    """universes = {"TH": (หุ้น SET100), "US": (หุ้น S&P 500)} ชุดเดียวกับแท็บสัญญาณ -> ใช้ราคา/ผลคำนวณที่แคชไว้ร่วมกัน"""
+    """universes = {"TH": (หุ้น SET100), "US": (หุ้น S&P 500), "NDX": (หุ้น Nasdaq-100)} ชุดเดียวกับแท็บสัญญาณ -> ใช้ราคา/ผลคำนวณที่แคชไว้ร่วมกัน"""
     ss = st.session_state
     bar = st.container(horizontal=True, gap="medium")  # ปุ่มเรียงต่อกัน ล้นแล้วขึ้นบรรทัดใหม่เอง (มือถือ)
     mode = bar.segmented_control("รูปแบบ", ["📈 ซ้อนกัน", "▦ แยกกราฟ"], default="📈 ซ้อนกัน", key="cmp_mode",
@@ -343,31 +369,55 @@ def render_compare_tab(all_syms: list, default: list, names: dict, get_history, 
     plab = bar.segmented_control("ช่วงเวลา", list(CMP_PERIODS), default="1 ปี", key="cmp_period",
                                 label_visibility="collapsed") or "1 ปี"
     grid = mode.startswith("▦")
-    mx = GRID_MAX if grid else OVERLAY_MAX
     if "cmp_picks" not in ss:
         ss["cmp_picks"] = [s for s in default if s in all_syms][:4]
+    from set_signals import PULL_GROUPS, _scroll_hook, load_many
     with st.container(horizontal=True, vertical_alignment="bottom", gap="small"):
-        src = st.selectbox("📥 ดึงรายชื่อ 🟢 สัญญาณซื้อใหม่ (≤ 3 วัน) จาก",
-                           list(NB_SOURCES), key="cmp_src", width=320,
-                           help="รายชื่อและลำดับเดียวกับแผงสัญญาณซื้อใหม่ในแท็บสัญญาณเทคนิค (✅ มาก่อน)")
-        with_idx = st.checkbox("ใส่ดัชนีตลาดไว้เทียบด้วย", value=not grid, key="cmp_with_idx",
-                               help="SET100 เทียบกับ SET · ที่เหลือเทียบกับ S&P 500 (ใช้ 1 ช่อง)")
-        st.button("ดึงรายชื่อ", key="cmp_load_nb", on_click=_load_newbuy, args=(src, with_idx, universes or {}), type="primary")
+        st.selectbox("📥 ดึงรายชื่อหุ้นจาก", list(NB_SOURCES), key="cmp_src", width=180)
+        st.multiselect("กลุ่มหุ้น (เลือกได้หลายกลุ่ม)", list(PULL_GROUPS), default=["buy"], key="cmp_groups", width=460,
+                       format_func=PULL_GROUPS.get, placeholder="เลือกกลุ่ม",
+                       help="กฎและลำดับเดียวกับแผงหุ้นเด่นในแท็บสัญญาณเทคนิค · หุ้นที่อยู่หลายกลุ่มแสดงครั้งเดียว · "
+                            "🟡 พักตัว = ต่ำกว่า EMA10 แต่ยังเหนือ EMA50/200 หรือทิศทาง ↗ ขึ้นแล้วย่อตัวโดยยังเหนือเส้น EMA ทั้งหมด · "
+                            "Nasdaq-100: โมเมนตัม Top 20 นับเฉพาะใน Nasdaq-100")
+        st.checkbox("ใส่ดัชนีตลาดไว้เทียบด้วย", value=not grid, key="cmp_with_idx",
+                    help="SET100 เทียบกับ SET · ที่เหลือเทียบกับ S&P 500 (ใช้ 1 ช่อง)")
+        st.button("ดึงรายชื่อ", key="cmp_load_nb", on_click=_load_groups, args=(universes or {},), type="primary")
     if "cmp_msg" in ss:
         kind, msg = ss.pop("cmp_msg")
         (st.success if kind == "ok" else st.warning if kind == "warn" else st.info)(msg)
     opts = list(dict.fromkeys(all_syms + list(ss.get("cmp_picks", []))))  # หุ้นในรายชื่อของฉันอาจไม่อยู่ในรายการหลัก
-    picks = st.multiselect(f"เลือกสินทรัพย์ (สูงสุด {OVERLAY_MAX} ตัว)",
-                           opts, key="cmp_picks", max_selections=OVERLAY_MAX,
+    picks = st.multiselect(f"เลือกสินทรัพย์ (แยกกราฟสูงสุด {GRID_MAX} ตัว · ซ้อนกันสูงสุด {OVERLAY_MAX} ตัว)",
+                           opts, key="cmp_picks", max_selections=GRID_MAX,
                            format_func=lambda s: f"{s} — {names[s]}" if names.get(s) and names[s] != s else s)
     if not picks:
         st.info("เลือกสินทรัพย์อย่างน้อย 1 ตัว")
         return
-    use = picks[:mx]
+    if grid:
+        ss["cmp_page"] = min(ss.get("cmp_page", 0), (len(picks) - 1) // PAGE_SIZE)  # ลบหุ้นออกจนหน้าหาย -> ไปหน้าสุดท้าย
+        use = picks[ss["cmp_page"] * PAGE_SIZE:][:PAGE_SIZE]
+    else:
+        use = picks[:OVERLAY_MAX]
+        if len(picks) > OVERLAY_MAX:
+            st.caption(f"โหมดซ้อนกันแสดง {OVERLAY_MAX} ตัวแรกจาก {len(picks)} ตัว · ดูครบทุกตัวได้ในโหมด ▦ แยกกราฟ")
+    many = grid and len(picks) > PAGE_SIZE
+    if many:
+        st.markdown("<div id='cmp-chart' style='scroll-margin-top:70px'></div>", unsafe_allow_html=True)
+        _pager(len(picks), "t")
     labels = {s: (s.replace(".BK", "") + (f" · {names[s]}" if names.get(s) and names[s] != s else "")) for s in use}
-    data, miss = {}, []
+    data, miss, px = {}, [], {}
     with st.spinner("กำลังดึงราคา ..."):
+        if grid and len(use) > 1:  # แยกกราฟ: ดึงทั้งหน้าเป็นชุดเดียว ใช้ทั้งวาดแท่งเทียนและคำนวณจุดสัญญาณ
+            try:
+                px = load_many(tuple(use), "5y")
+            except Exception:
+                px = {}
+        today = pd.Timestamp.today().normalize()
+        since = {"3mo": 3, "6mo": 6, "1y": 12, "2y": 24}.get(CMP_PERIODS[plab])
+        since = pd.Timestamp(today.year, 1, 1) if plab == "YTD" else today - pd.DateOffset(months=since) if since else None
         for s in use:
+            if since is not None and s in px and (px[s].index >= since).sum() >= 2:
+                data[s] = _naive(px[s][px[s].index >= since])
+                continue
             try:
                 h = get_history(s, CMP_PERIODS[plab], "1d")
             except Exception:
@@ -379,6 +429,8 @@ def render_compare_tab(all_syms: list, default: list, names: dict, get_history, 
     if miss:
         st.caption(f"ไม่พบข้อมูล: {', '.join(miss)}")
     if not data:
+        if many:
+            _pager(len(picks), "b")
         return
     if grid:
         g1, g2 = st.columns([1, 2], vertical_alignment="bottom")
@@ -386,6 +438,9 @@ def render_compare_tab(all_syms: list, default: list, names: dict, get_history, 
         keys = g2.multiselect("ปักสัญญาณบนกราฟ (กฎชุดเดียวกับแท็บสัญญาณเทคนิค)", list(MARKERS), default=DEFAULT_MARKERS,
                               format_func=lambda k: MARKERS[k][0], key="cmp_marks")
         with st.spinner("กำลังคำนวณจุดสัญญาณ ..."):
-            _grid(data, labels, sync, keys)
+            _grid(data, labels, sync, keys, px)
+        if many:
+            _pager(len(picks), "b")
+            _scroll_hook("cmp-chart", ss.pop("cmp_scroll", False))
     else:
         _overlay(data, labels)

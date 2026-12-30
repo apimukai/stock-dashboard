@@ -612,6 +612,28 @@ def load_one(sym: str, period: str = "10y") -> dict:
     return {sym: x}
 
 
+def load_many(syms: tuple, period: str = "5y") -> dict:
+    """เหมือน load_one แต่หลายตัวพร้อมกัน (ดึง Yahoo เป็นชุดเดียว เร็วกว่าดึงทีละตัวมาก) · ใช้กับหน้าเปรียบเทียบแบบแยกกราฟ"""
+    try:
+        snap = _read_snap(_snap_files())
+    except Exception:
+        snap = {}
+    have = tuple(s for s in syms if s in snap and len(snap[s]) >= 262)
+    rest = tuple(s for s in syms if s not in have)
+    out = load_prices(rest, period) if rest else {}
+    if have:
+        try:
+            rec, _ = _prices_recent(have)
+        except Exception:
+            rec = {}
+        for s in have:
+            x, r = snap[s], rec.get(s)
+            if r is not None and len(r):
+                x = pd.concat([x[x.index < r.index[0]], r[x.columns.intersection(r.columns)]])
+            out[s] = x
+    return out
+
+
 # ตลาดเปิดอยู่ไหม (ใช้เลือกโหมดระหว่างวันเป็นค่าเริ่มต้น)
 MARKET_HOURS = {"TH": ("Asia/Bangkok", (10, 0), (16, 40)), "US": ("America/New_York", (9, 30), (16, 0)),
                 "SEC": ("America/New_York", (9, 30), (16, 0)), "MY": ("America/New_York", (9, 30), (16, 0))}
@@ -1281,28 +1303,77 @@ def buy_streaks(items: tuple, market: str, maxd: int = 10) -> dict:
     return out
 
 
-def newbuy_now(market: str, syms: tuple = None) -> pd.DataFrame:
-    """รายชื่อ 🟢 สัญญาณซื้อใหม่ (ไม่เกิน NEWBUY_MAX วัน) จากผลคำนวณล่วงหน้า · กฎและลำดับเดียวกับแผงในแท็บสัญญาณเทคนิค
-    (✅ ซื้อ + หนุน ≥ 2 + โมเมนตัม 20% บนสุด ก่อน · แล้วเรียงวันน้อยไปมาก · คะแนนมากไปน้อย) · ใช้ในแท็บเปรียบเทียบกราฟ"""
-    cols = ["yahoo", "symbol", "days", "best", "score"]
-    # เหมือนค่าเริ่มต้นของแท็บสัญญาณ: ตลาดเปิด -> คำนวณจากราคาล่าสุด · ปิด -> ผลคำนวณล่วงหน้า (ถ้าเก่าเกินไปคำนวณสด)
+# กลุ่มที่ดึงไปดูในแท็บเปรียบเทียบกราฟได้ (กฎชุดเดียวกับแผงหุ้นเด่น): คีย์ -> ชื่อที่แสดง
+PULL_GROUPS = {"buy": f"🟢 สัญญาณซื้อใหม่ (≤ {NEWBUY_MAX} วัน)", "buyall": "🟢 ติดซื้อทั้งหมด", "pass": "✅ ผ่านเกณฑ์ (โมเมนตัม + ไม่ ✕)",
+               "mom": "🚀 โมเมนตัมสูง (Top 20)", "strong": "💪 แข็งแกร่ง", "pull": "🟡 พักตัว / ย่อในขาขึ้น",
+               "watch": "🌱 น่าติดตาม (กำลังฟื้น)", "star": "★ น่าจับตา", "purple": "◆ กรอบม่วง", "mv45": "📐 MV45",
+               "all": "📋 ทุกตัวในชุด (เรียงตามโมเมนตัม)"}
+
+
+def _table_now(market: str, syms: tuple = None):
+    """ตารางสัญญาณเหมือนค่าเริ่มต้นของแท็บสัญญาณ: ตลาดเปิด -> คำนวณจากราคาล่าสุด · ปิด -> ผลคำนวณล่วงหน้า (ถ้าเก่าเกินไปคำนวณสด)"""
     t = None if market_open(market) else load_cache(market)[0]
     if t is None:
         if syms is None:
             syms = tuple(load_list(market)["yahoo"]) if market in LIST_CSV else ()
         if not syms:
-            return pd.DataFrame(columns=cols)
+            return None
         t = signal_table(tuple(syms), "D", market, None)
-    bt_ = t[t["verdict"] == "ซื้อ"].sort_values("yahoo")
-    if bt_.empty:
-        return pd.DataFrame(columns=cols)
-    # อาร์กิวเมนต์ชุดเดียวกับแท็บสัญญาณ -> ใช้ผลที่คำนวณไว้แล้วร่วมกันได้
-    bs = buy_streaks(tuple((y, f"{d:%Y-%m-%d}") for y, d in zip(bt_["yahoo"], bt_["date"])), market)
-    g = bt_.assign(days=bt_["yahoo"].map(bs).fillna(0).astype(int))
-    g = g[g["days"].between(1, NEWBUY_MAX)]
+    return t
+
+
+def groups_now(market: str, keys: list, universes: dict = None) -> tuple:
+    """(ตารางหุ้นที่อยู่ในกลุ่มที่เลือกอย่างน้อย 1 กลุ่ม เรียงตามลำดับกลุ่มที่เลือก, {กลุ่ม: จำนวนหุ้น})
+    ลำดับในกลุ่มเหมือนแผงหุ้นเด่น · market = "NDX" ใช้ผลของ S&P 500 + คำนวณสดเฉพาะหุ้น Nasdaq-100 ที่ไม่อยู่ใน S&P 500"""
+    universes = universes or {}
+    base = "US" if market == "NDX" else market
+    t = _table_now(base, universes.get(base))
+    if t is None:
+        return pd.DataFrame(), {}
     nmom = t["mom_n"].max() if "mom_n" in t else t["mom_rank"].max()
-    g = g.assign(best=(g["sup"].map(len) >= 2) & (g["mom_rank"] <= max(1, round((nmom or 0) * 0.2))))
-    return g.sort_values(["best", "days", "score"], ascending=[False, True, False])[cols].reset_index(drop=True)
+    if market == "NDX":
+        ndx = universes.get("NDX", ())
+        ref = np.sort(t.loc[~t["stale"], "mom"].dropna().to_numpy())
+        extra = tuple(sorted(set(ndx) - set(t["yahoo"])))
+        t = t[t["yahoo"].isin(ndx)]
+        if extra:
+            # ราคาคนละวันกับหุ้นอื่นไม่ได้ -> ตลาดปิดแล้วใช้วันเดียวกับผลคำนวณล่วงหน้า
+            asof = None if market_open("US") else f"{t['date'].max():%Y-%m-%d}"
+            try:
+                x = signal_table(extra, "D", "US", asof)
+                # อันดับโมเมนตัมเทียบ S&P 500 เหมือนหุ้นตัวอื่น
+                x["mom_rank"] = x["mom"].map(lambda m: np.nan if pd.isna(m) else
+                                             float(len(ref) - np.searchsorted(ref, m, side="right") + 1))
+                t = pd.concat([t, x], ignore_index=True)
+            except Exception:
+                pass  # ดึงราคาหุ้นนอก S&P 500 ไม่ได้ -> ใช้เท่าที่มี
+    t = t[~t["stale"].astype(bool)].copy()
+    t["best"] = (t["sup"].map(len) >= 2) & (t["mom_rank"] <= max(1, round((nmom or 0) * 0.2)))
+    if market == "NDX":  # Top 20 ของกลุ่มโมเมนตัม = 20 อันดับแรกใน Nasdaq-100 เอง
+        t["mom_rank"] = t["mom"].rank(ascending=False, method="first")
+    t["days"] = 0
+    if {"buy", "buyall"} & set(keys):
+        b = t[t["verdict"] == "ซื้อ"].sort_values("yahoo")
+        # อาร์กิวเมนต์ชุดเดียวกับแท็บสัญญาณ -> ใช้ผลที่คำนวณไว้แล้วร่วมกันได้
+        bs = buy_streaks(tuple((y, f"{d:%Y-%m-%d}") for y, d in zip(b["yahoo"], b["date"])), base)
+        t["days"] = t["yahoo"].map(bs).fillna(0).astype(int)
+    rules = {k: r for k, _, _, r in ALL_GROUPS + [MV45_GROUP]}
+    rules.update({"buy": lambda t: (t["verdict"] == "ซื้อ") & t["days"].between(1, NEWBUY_MAX),
+                  "buyall": lambda t: t["verdict"] == "ซื้อ", "pull": lambda t: (t["box"] == "Y") | (t["dir"].eq("PB") & t["box"].isin(["G", "B"])),
+                  "all": lambda t: t["yahoo"].notna()})
+    parts, cnt, tags = [], {}, {}
+    for k in keys:
+        g = t[rules[k](t).fillna(False).astype(bool)]
+        by, asc = ((["best", "days", "score"], [False, True, False]) if k in ("buy", "buyall") else
+                   (["mom_rank"], [True]) if k in ("mom", "pass", "all") else
+                   (["mv45_ang"], [False]) if k == "mv45" else (["score", "spec"], [False, False]))
+        g = g.sort_values(by, ascending=asc, kind="stable")
+        cnt[k] = len(g)
+        for y in g["yahoo"]:
+            tags.setdefault(y, []).append(k)
+        parts.append(g)
+    out = pd.concat(parts).drop_duplicates("yahoo") if parts else t.iloc[:0]
+    return out.assign(tags=out["yahoo"].map(tags)).reset_index(drop=True), cnt
 
 
 HL_LIMIT = 40  # จำนวนชิปสูงสุดต่อกล่อง (S&P 500 มีหุ้นเข้ากลุ่มได้เป็นร้อยตัว)

@@ -38,8 +38,9 @@ def _theme():
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
-def signal_events(sym: str, start=None, end=None, n_max: int = 800) -> pd.DataFrame:
-    """วันที่เกิดสัญญาณแต่ละแบบ (เฉพาะวันแรกที่เกิด) ของหุ้นตัวเดียว · คำนวณด้วยกฎชุดเดียวกับแท็บสัญญาณเทคนิค"""
+def signal_events(sym: str, start=None, end=None, n_max: int = 800, _px: pd.DataFrame = None) -> pd.DataFrame:
+    """วันที่เกิดสัญญาณแต่ละแบบ (เฉพาะวันแรกที่เกิด) ของหุ้นตัวเดียว · คำนวณด้วยกฎชุดเดียวกับแท็บสัญญาณเทคนิค
+    _px = ราคาที่โหลดไว้แล้ว (ไม่ใส่ = ดึงเอง)"""
     import set_signals as S
 
     def naive(x):  # วันที่จากกราฟอาจมี timezone แต่ราคาที่ใช้คำนวณสัญญาณไม่มี
@@ -47,7 +48,7 @@ def signal_events(sym: str, start=None, end=None, n_max: int = 800) -> pd.DataFr
         return x.tz_convert("Asia/Bangkok").tz_localize(None) if x.tz is not None else x
     start = naive(start) if start is not None else None
     end = naive(end) if end is not None else None
-    px = S.load_one(sym, "5y")  # ใช้สำเนาราคาจาก GitHub ถ้ามี (เร็วกว่าดึง Yahoo 5 ปี)
+    px = {sym: _px} if _px is not None else S.load_one(sym, "5y")  # ใช้สำเนาราคาจาก GitHub ถ้ามี (เร็วกว่าดึง Yahoo 5 ปี)
     if sym not in px:
         return pd.DataFrame(columns=["date", "key"])
     df = px[sym]
