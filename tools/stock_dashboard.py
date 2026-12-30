@@ -37,6 +37,7 @@ from market_allocation import render_allocation_tab
 from mobile_ui import apply_mobile_ui
 from daily_report import render_daily_report
 from compare_charts import render_compare_tab
+from favorites import fav_box, render_favorites_tab, sync_favorites
 from market_breadth import render_breadth_tab
 from paper_portfolio import render_portfolio_tab
 from tv_chart import lw_chart, tv_widget, tv_symbol, signal_events, x7_panel, MARKERS, DEFAULT_MARKERS
@@ -407,10 +408,10 @@ names.update({k: f"SPDR ETF · {v}" for k, v in SECTOR_ETFS.items()})
 names.update({r.yahoo: r.name for r in us.itertuples()})
 names.update({r.yahoo: f"{r.country} · {r.index_name}" for r in world.itertuples()})
 
-TAB_CARDS, TAB_REPORT, TAB_OVERVIEW, TAB_SIG, TAB_PF, TAB_BREADTH, TAB_SECTOR, TAB_HIST, TAB_MOOD, TAB_ALLOC, TAB_FUND, TAB_CHART, TAB_COMPARE = (
+TAB_CARDS, TAB_REPORT, TAB_OVERVIEW, TAB_SIG, TAB_PF, TAB_BREADTH, TAB_SECTOR, TAB_HIST, TAB_MOOD, TAB_ALLOC, TAB_FUND, TAB_CHART, TAB_COMPARE, TAB_FAV = (
     "💳 การ์ดราคาหุ้น", "📰 รายงานประจำวัน", "🗺️ ภาพรวมตลาด", "🧭 สัญญาณเทคนิค (SET100 · S&P 500)", "💼 พอร์ตจำลองตามสัญญาณ", "🌐 ความกว้างตลาด & RRG", "🔥 US Sector Heatmap",
     "⏪ ย้อนหลัง & Backtest", "🌡️ ดัชนีอารมณ์ตลาด", "⚖️ สัดส่วนหุ้น-พันธบัตร", "🔎 ข้อมูลพื้นฐาน", "📈 กราฟราคา",
-    "📊 เปรียบเทียบกราฟ")
+    "📊 เปรียบเทียบกราฟ", "❤️ หุ้นที่ชอบ")
 
 # หุ้นที่เลือก (sel_sym) ใช้ร่วมกันระหว่างแท็บข้อมูลพื้นฐานกับแท็บกราฟ
 ss = st.session_state
@@ -439,8 +440,9 @@ market = UNIVERSES[universe][0]
 unit = "ลบ." if market == "TH" else "ล้าน $"
 VALUE_COL = "มูลค่าซื้อขาย (ล้าน)"
 
-tab4, tab_rep, tab3, tab_sig, tab_pf, tab_br, tab_sec, tab_hist, tab_mood, tab_alloc, tab_fund, tab1, tab2 = st.tabs(
-    [TAB_CARDS, TAB_REPORT, TAB_OVERVIEW, TAB_SIG, TAB_PF, TAB_BREADTH, TAB_SECTOR, TAB_HIST, TAB_MOOD, TAB_ALLOC, TAB_FUND, TAB_CHART, TAB_COMPARE],
+sync_favorites()  # หุ้นที่ชอบ + โน้ต จาก localStorage ของเบราว์เซอร์
+tab4, tab_fav, tab_rep, tab3, tab_sig, tab_pf, tab_br, tab_sec, tab_hist, tab_mood, tab_alloc, tab_fund, tab1, tab2 = st.tabs(
+    [TAB_CARDS, TAB_FAV, TAB_REPORT, TAB_OVERVIEW, TAB_SIG, TAB_PF, TAB_BREADTH, TAB_SECTOR, TAB_HIST, TAB_MOOD, TAB_ALLOC, TAB_FUND, TAB_CHART, TAB_COMPARE],
                                            key="main_tabs",
                                  on_change="rerun")  # เปิดการจำแท็บ เพื่อให้สลับแท็บจากโค้ดได้
 
@@ -674,6 +676,7 @@ with tab1:
         render_header(sym, names.get(sym, ""), chips_on=False)
         st.markdown(f"#### 📈 กราฟราคา ({period_label})")
         df = get_history(sym, period, interval)
+        fav_box(sym, "chart", None if df.empty else df["Close"].iloc[-1])
         if df.empty:
             st.warning(f"ไม่พบข้อมูล {sym} สำหรับช่วง {period_label}")
         else:
@@ -729,6 +732,11 @@ with tab1:
 
             st.download_button("⬇️ ดาวน์โหลด CSV", df.to_csv().encode("utf-8-sig"),
                                file_name=f"{sym}_{period}_{interval}.csv", mime="text/csv")
+
+# ---------------- หุ้นที่ชอบ + โน้ต ----------------
+with tab_fav:
+    if getattr(tab_fav, "open", True):  # ดึงราคาเฉพาะตอนเปิดแท็บนี้
+        render_favorites_tab(names, TAB_COMPARE)
 
 # ---------------- Compare ----------------
 with tab2:
