@@ -184,8 +184,6 @@ function x7(X, date, price) {
 const dm = s => s.split('-').reverse().join('/');
 const pct = x => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x * 100).toFixed(1) + '%';
 const esc_ = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-const store = {get(k) { try { return JSON.parse(localStorage.getItem('cmp_plan_' + k)); } catch (e) { return null; } },
-               set(k, v) { try { v ? localStorage.setItem('cmp_plan_' + k, JSON.stringify(v)) : localStorage.removeItem('cmp_plan_' + k); } catch (e) {} }};
 function planInit(A) {
   const el = A.cell.querySelector('.plan'), Q = A.C.plan;
   if (!Q || !Q.px) { el.innerHTML = '<div class="pa"><b>ยังทำแผนไม่ได้</b>ประวัติราคาไม่พอสำหรับกฎของระบบ (ต้องมีราว 1 ปีขึ้นไป)</div>'; A.plan = {on() {}, off() {}}; return; }
@@ -197,7 +195,7 @@ function planInit(A) {
     <label>วันที่ซื้อ<input class="pd" type="date" min="${X.t[0]}" max="${X.t[X.t.length - 1]}"></label></div>
     <div class="px"></div><button class="pr" type="button">ล้างค่าที่กรอก</button>
     <h4>เหตุผล</h4>${li(Q.facts.concat(Q.last ? [Q.last] : []))}
-    <div class="pn">ผลตามกฎของระบบ ไม่ใช่คำแนะนำการลงทุน · ราคาซื้อที่กรอกเก็บไว้ในเบราว์เซอร์เครื่องนี้เท่านั้น</div>`;
+    <div class="pn">ผลตามกฎของระบบ ไม่ใช่คำแนะนำการลงทุน · ราคาซื้อที่กรอกเก็บไว้ในแท็บ ❤️ หุ้นที่ชอบ ของเบราว์เซอร์เครื่องนี้เท่านั้น</div>`;
   const pp = el.querySelector('.pp'), pd = el.querySelector('.pd'), box = el.querySelector('.px'), rst = el.querySelector('.pr');
   const times = new Set(A.C.candles.map(x => x.time));
   let L = null, active = false;
@@ -229,12 +227,16 @@ function planInit(A) {
       <div>เส้น Trailing<b>${r.now == null ? '-' : f(r.now)}</b><i>ปิดต่ำกว่า = ขายเปิดวันถัดไป</i></div></div>`;
     draw(r);
   }
-  const s0 = store.get(A.C.sym);
-  pd.value = (s0 && s0.d) || Q.entry || ''; pp.value = (s0 && s0.p) || '';
-  const edit = () => { store.set(A.C.sym, (pp.value !== '' || pd.value !== (Q.entry || '')) ? {p: pp.value, d: pd.value} : null); calc(); };
-  pp.oninput = edit; pd.onchange = edit;
-  rst.onclick = () => { pp.value = ''; pd.value = Q.entry || ''; edit(); };
-  calc();
+  // ราคาซื้อ/วันที่ซื้อเก็บในรายการหุ้นที่ชอบ (favorites.py) ใช้ร่วมกับแท็บ ❤️
+  let tm = 0;
+  const load = () => { const x = favRead()[A.C.sym] || {}; pd.value = x.bd || (x.b ? '' : Q.entry || ''); pp.value = x.b || ''; calc(); };
+  const save = () => { if (!tm) return; clearTimeout(tm); tm = 0; const m = pp.value !== '' || pd.value !== (Q.entry || ''), x = favRead()[A.C.sym];
+    if (m || (x && (x.b || x.bd))) favSet(A, {b: m ? +pp.value || null : null, bd: m ? pd.value : ''}); };
+  const edit = () => { calc(); clearTimeout(tm); tm = setTimeout(save, 900); };
+  pp.oninput = edit; pd.onchange = edit; pp.onblur = save; pd.onblur = save; window.addEventListener('pagehide', save);
+  rst.onclick = () => { pp.value = ''; pd.value = Q.entry || ''; edit(); save(); };
+  A.buySync = () => { if (!tm && document.activeElement !== pp && document.activeElement !== pd) load(); };
+  load();
   A.plan = {on() { active = true; calc(); }, off() { active = false; if (L) { L.forEach(s => A.chart.removeSeries(s)); L = null; } A.main.setMarkers(A.C.marks || []); }};
 }
 """

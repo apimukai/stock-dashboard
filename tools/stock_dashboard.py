@@ -736,7 +736,7 @@ with tab1:
 # ---------------- หุ้นที่ชอบ + โน้ต ----------------
 with tab_fav:
     if getattr(tab_fav, "open", True):  # ดึงราคาเฉพาะตอนเปิดแท็บนี้
-        render_favorites_tab(names, TAB_COMPARE)
+        render_favorites_tab(names, TAB_COMPARE, get_history)
 
 # ---------------- Compare ----------------
 with tab2:
