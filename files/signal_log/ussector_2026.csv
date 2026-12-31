@@ -111,3 +111,6 @@ date,yahoo,symbol,groups,verdict,score,spec,box,dir,mom,mom_rank,price
 2026-12-29,XLF,XLF,strong,ถือ,2,40,G,SW,0.0403,314.0,55.97
 2026-12-29,XLP,XLP,strong,ถือ,2,30,B,SW,0.2075,163.0,89.24
 2026-12-29,XLU,XLU,strong,รอ,1,30,G,SW,0.0435,309.0,43.59
+2026-12-30,XLE,XLE,strong|star,ถือ,3,70,G,V,0.4221,52.0,62.67
+2026-12-30,XLV,XLV,strong,รอ,1,45,B,SW,0.191,178.0,180.7
+2026-12-30,XLF,XLF,watch,ไม่ซื้อ,-1,-5,EYE,SW,0.0406,309.0,55.43
